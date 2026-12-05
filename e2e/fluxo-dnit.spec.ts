@@ -78,14 +78,14 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator(".numero-destaque")).toHaveCount(0); // Bruno não vê saldo
     await page.getByRole("link", { name: "Novo serviço" }).click();
     await page.getByLabel("O que é o serviço").fill("Troca de telhado");
-    await page.getByLabel("Local").fill("Posto PRF km 12");
+    await page.getByLabel("Local", { exact: true }).fill("Posto PRF km 12");
     await page.getByLabel("Fotos do local (opcional)").setInputFiles({ name: "local.png", mimeType: "image/png", buffer: FOTO });
     await page.getByRole("button", { name: "Registrar serviço" }).click();
     await expect(page.getByText("Serviço registrado.")).toBeVisible();
     urlServico = page.url().split("?")[0];
 
     const custo = page.locator("details", { has: page.locator("summary", { hasText: "Lançar custo" }) });
-    await custo.getByLabel("Descrição").fill("Telhas fibrocimento");
+    await custo.getByLabel("Descrição", { exact: true }).fill("Telhas fibrocimento");
     await custo.getByLabel("Fornecedor / quem executa").fill("Loja A");
     await custo.getByLabel("Valor (R$)").fill("3.000,00");
     await custo.locator("button[type=submit]").click();
