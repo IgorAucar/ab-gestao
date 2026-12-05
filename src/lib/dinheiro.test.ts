@@ -42,3 +42,14 @@ describe("decimalParaCentavos", () => {
     expect(() => decimalParaCentavos("1.005")).toThrow();
   });
 });
+
+describe("centavosParaDecimalTexto", () => {
+  it("gera o texto que o banco entende", async () => {
+    const { centavosParaDecimalTexto } = await import("./dinheiro");
+    expect(centavosParaDecimalTexto(123456)).toBe("1234.56");
+    expect(centavosParaDecimalTexto(5)).toBe("0.05");
+    expect(centavosParaDecimalTexto(-1000)).toBe("-10.00");
+    expect(centavosParaDecimalTexto(90000000)).toBe("900000.00");
+    expect(() => centavosParaDecimalTexto(1.5)).toThrow();
+  });
+});

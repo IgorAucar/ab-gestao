@@ -1,5 +1,6 @@
 // Schema do AB Gestão.
 // Etapa 0: fundação (usuários e contratos). Etapa 1.1: senha e sessões.
+// Etapa 1.2: serviços, custos, anexos, histórico e medição.
 // Cada etapa seguinte adiciona seus modelos com uma nova migração.
 
 generator client {
@@ -29,7 +30,10 @@ model Usuario {
   criadoEm   DateTime @default(now())
   alteradoEm DateTime @updatedAt
 
-  sessoes Sessao[]
+  sessoes         Sessao[]
+  servicosCriados Servico[]
+  anexos          Anexo[]
+  historicos      HistoricoServico[]
 
   @@map("usuarios")
 }
@@ -59,5 +63,144 @@ model Contrato {
   criadoEm    DateTime  @default(now())
   alteradoEm  DateTime  @updatedAt
 
+  servicos Servico[]
+  medicoes Medicao[]
+
   @@map("contratos")
+}
+
+/// Caminho do serviço (proposta): registro → orçamento → aprovação e valor
+/// final → autorização da fiscal → entra na medição fechada.
+enum StatusServico {
+  REGISTRADO // Bruno registrou (local, fotos, cotações)
+  ORCADO // Carol informou o orçamento inicial
+  APROVADO // Neto aprovou e definiu o valor final
+  AUTORIZADO // Bruno registrou o aval da fiscal do DNIT
+  MEDIDO // cobrado em uma medição fechada
+  CANCELADO
+}
+
+model Servico {
+  id                    String        @id @default(cuid())
+  contratoId            String
+  contrato              Contrato      @relation(fields: [contratoId], references: [id])
+  numero                Int
+  titulo                String
+  local                 String
+  descricao             String?
+  status                StatusServico @default(REGISTRADO)
+  /// Orçamento inicial (Carol): valor total estimado do serviço.
+  valorOrcado           Decimal?      @db.Decimal(14, 2)
+  /// Valor cobrado do contrato, definido manualmente pelo ADMIN. Só o ADMIN vê.
+  valorFinal            Decimal?      @db.Decimal(14, 2)
+  autorizacaoData       DateTime?     @db.Date
+  autorizacaoReferencia String?
+  medicaoId             String?
+  medicao               Medicao?      @relation(fields: [medicaoId], references: [id])
+  criadoPorId           String
+  criadoPor             Usuario       @relation(fields: [criadoPorId], references: [id])
+  criadoEm              DateTime      @default(now())
+  alteradoEm            DateTime      @updatedAt
+
+  itens     ItemCusto[]
+  anexos    Anexo[]
+  historico HistoricoServico[]
+
+  @@unique([contratoId, numero])
+  @@index([contratoId, status])
+  @@index([medicaoId])
+  @@map("servicos")
+}
+
+enum TipoCusto {
+  MATERIAL
+  MAO_DE_OBRA
+  TERCEIRIZADO
+  OUTRO
+}
+
+/// Custo do serviço (cotação de loja, mão de obra...). Só conta no lucro depois
+/// de aprovado pelo ADMIN. Mudar um custo já aprovado cria um item novo que
+/// substitui o antigo quando for aprovado.
+model ItemCusto {
+  id          String    @id @default(cuid())
+  servicoId   String
+  servico     Servico   @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  tipo        TipoCusto
+  descricao   String
+  fornecedor  String?
+  valor       Decimal   @db.Decimal(14, 2)
+  aprovado    Boolean   @default(false)
+  aprovadoEm  DateTime?
+  ativo       Boolean   @default(true)
+  substituiId String?
+  criadoEm    DateTime  @default(now())
+
+  @@index([servicoId])
+  @@map("itens_custo")
+}
+
+enum TipoAnexo {
+  FOTO
+  COTACAO
+  CALCULO
+  AUTORIZACAO
+  PROPOSTA
+  OUTRO
+}
+
+model Anexo {
+  id           String    @id @default(cuid())
+  servicoId    String
+  servico      Servico   @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  tipo         TipoAnexo
+  nomeOriginal String
+  chave        String    @unique
+  mime         String
+  tamanho      Int
+  enviadoPorId String
+  enviadoPor   Usuario   @relation(fields: [enviadoPorId], references: [id])
+  criadoEm     DateTime  @default(now())
+
+  @@index([servicoId])
+  @@map("anexos")
+}
+
+/// Quem fez o quê na ficha do serviço.
+model HistoricoServico {
+  id        String   @id @default(cuid())
+  servicoId String
+  servico   Servico  @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  acao      String
+  detalhe   String?
+  criadoEm  DateTime @default(now())
+
+  @@index([servicoId, criadoEm])
+  @@map("historico_servicos")
+}
+
+enum StatusMedicao {
+  ABERTA // sendo montada: o saldo ainda não muda
+  FECHADA // o saldo do contrato diminui
+}
+
+/// Cobrança do mês: junta serviços autorizados.
+model Medicao {
+  id         String        @id @default(cuid())
+  contratoId String
+  contrato   Contrato      @relation(fields: [contratoId], references: [id])
+  /// Mês de referência no formato AAAA-MM.
+  referencia String
+  status     StatusMedicao @default(ABERTA)
+  valorTotal Decimal?      @db.Decimal(14, 2)
+  fechadaEm  DateTime?
+  criadoEm   DateTime      @default(now())
+  alteradoEm DateTime      @updatedAt
+
+  servicos Servico[]
+
+  @@unique([contratoId, referencia])
+  @@map("medicoes")
 }

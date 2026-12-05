@@ -47,3 +47,19 @@ export function decimalParaCentavos(valor: { toString(): string } | string): num
   const centavos = Number(inteiro) * 100 + Number(decimal.slice(0, 2).padEnd(2, "0"));
   return negativo ? -centavos : centavos;
 }
+
+/** 123456 -> "1234.56" (texto aceito pelo Prisma em campos Decimal). */
+export function centavosParaDecimalTexto(centavos: number): string {
+  if (!Number.isSafeInteger(centavos)) {
+    throw new Error(`Valor em centavos precisa ser inteiro: ${centavos}`);
+  }
+  const negativo = centavos < 0;
+  const abs = Math.abs(centavos);
+  const texto = `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return negativo ? `-${texto}` : texto;
+}
+
+/** Decimal opcional do banco -> centavos ou null. */
+export function centavosOuNulo(valor: { toString(): string } | null | undefined): number | null {
+  return valor == null ? null : decimalParaCentavos(valor);
+}
