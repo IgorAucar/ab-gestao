@@ -6,7 +6,9 @@ vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: queryRaw } }));
 import { GET } from "./route";
 
 describe("GET /api/health", () => {
-  beforeEach(() => queryRaw.mockReset());
+  beforeEach(() => {
+    queryRaw.mockReset();
+  });
 
   it("responde ok quando o banco responde", async () => {
     queryRaw.mockResolvedValue([{ "?column?": 1 }]);
