@@ -1,0 +1,159 @@
+// Caminho completo pelas telas, como o cliente vai usar:
+// Neto configura → cria usuários e o DNIT → Bruno registra (com foto) e lança custo
+// → Carol orça → Neto aprova → Bruno registra a autorização → Neto fecha a medição.
+import { expect, test, type Page } from "@playwright/test";
+
+// PNG 1x1 válido para simular a foto do local.
+const FOTO = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+const SENHAS = { neto: "senha-do-neto", bruno: "senha-do-bruno", carol: "senha-da-carol" };
+
+async function entrar(page: Page, email: string, senha: string, nome: string) {
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: `Olá, ${nome}` })).toBeVisible();
+}
+
+async function sair(page: Page) {
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+const cabecalho = (page: Page) => page.locator(".cabecalho-servico");
+const passo = (page: Page) => page.locator("section.passo");
+
+test("caminho do serviço no DNIT até o fechamento da medição", async ({ page }) => {
+  let urlServico = "";
+  let urlContrato = "";
+
+  await test.step("configuração inicial cria o Neto (administrador)", async () => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/configuracao-inicial/);
+    await page.getByLabel("Nome").fill("Neto");
+    await page.getByLabel("E-mail").fill("neto@ab.com");
+    await page.getByLabel(/^Senha \(mínimo/).fill(SENHAS.neto);
+    await page.getByLabel("Repita a senha").fill(SENHAS.neto);
+    await page.getByRole("button", { name: "Criar administrador" }).click();
+    await expect(page.getByRole("heading", { name: "Olá, Neto" })).toBeVisible();
+  });
+
+  await test.step("Neto cadastra Bruno e Carol", async () => {
+    await page.getByRole("link", { name: "Usuários" }).click();
+    const novo = page.locator("section", { has: page.getByRole("heading", { name: "Novo usuário" }) });
+    for (const [nome, email, perfil, senha] of [
+      ["Bruno", "bruno@ab.com", "OPERACIONAL", SENHAS.bruno],
+      ["Carol", "carol@ab.com", "ORCAMENTO", SENHAS.carol],
+    ]) {
+      await novo.getByLabel("Nome").fill(nome);
+      await novo.getByLabel("E-mail").fill(email);
+      await novo.getByLabel("Perfil").selectOption(perfil);
+      await novo.getByLabel(/^Senha inicial/).fill(senha);
+      await novo.getByRole("button", { name: "Criar usuário" }).click();
+      await expect(page.getByRole("heading", { name: new RegExp(nome) })).toBeVisible();
+    }
+  });
+
+  await test.step("Neto cria o contrato DNIT de R$ 900.000 em 20 meses", async () => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Novo contrato" }).click();
+    await page.getByLabel("Nome do contrato").fill("DNIT");
+    await page.getByLabel("Órgão / cliente").fill("DNIT");
+    await page.getByLabel("Limite do contrato (R$)").fill("900.000,00");
+    await page.getByLabel("Prazo (meses)").fill("20");
+    await page.getByRole("button", { name: "Criar contrato" }).click();
+    await expect(page).toHaveURL(/\/contratos\/[^/]+$/);
+    urlContrato = page.url();
+    await expect(page.locator(".numero-destaque")).toContainText("R$ 900.000,00");
+    await sair(page);
+  });
+
+  await test.step("Bruno registra o serviço com foto e lança a cotação", async () => {
+    await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
+    await page.getByRole("link", { name: /DNIT/ }).first().click();
+    await expect(page.locator(".numero-destaque")).toHaveCount(0); // Bruno não vê saldo
+    await page.getByRole("link", { name: "Novo serviço" }).click();
+    await page.getByLabel("O que é o serviço").fill("Troca de telhado");
+    await page.getByLabel("Local").fill("Posto PRF km 12");
+    await page.getByLabel("Fotos do local (opcional)").setInputFiles({ name: "local.png", mimeType: "image/png", buffer: FOTO });
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.getByText("Serviço registrado.")).toBeVisible();
+    urlServico = page.url().split("?")[0];
+
+    const custo = page.locator("details", { has: page.locator("summary", { hasText: "Lançar custo" }) });
+    await custo.getByLabel("Descrição").fill("Telhas fibrocimento");
+    await custo.getByLabel("Fornecedor / quem executa").fill("Loja A");
+    await custo.getByLabel("Valor (R$)").fill("3.000,00");
+    await custo.locator("button[type=submit]").click();
+    await expect(page.locator(".lista-custos")).toContainText("Telhas fibrocimento");
+    await expect(page.locator(".lista-custos")).toContainText("Aguardando aprovação");
+
+    // A foto está nos anexos e abre para quem está logado.
+    const link = page.locator(".lista-anexos a", { hasText: "local.png" });
+    await expect(link).toBeVisible();
+    const resposta = await page.request.get((await link.getAttribute("href"))!);
+    expect(resposta.status()).toBe(200);
+    expect(resposta.headers()["content-type"]).toBe("image/png");
+
+    await expect(page.getByText("Lucro")).toHaveCount(0);
+    await sair(page);
+  });
+
+  await test.step("anexo não abre sem login", async () => {
+    const resposta = await page.request.get(urlServico.replace(/\/servicos\/.*/, "/api/anexos/qualquer"));
+    expect(resposta.status()).toBe(401);
+  });
+
+  await test.step("Carol vê o serviço em 'Aguardando orçamento' e informa o orçamento", async () => {
+    await entrar(page, "carol@ab.com", SENHAS.carol, "Carol");
+    await page.getByRole("link", { name: "nº 1 · Troca de telhado" }).click();
+    await passo(page).getByLabel("Valor total do orçamento (R$)").fill("7.000,00");
+    await passo(page).getByRole("button", { name: "Registrar orçamento" }).click();
+    await expect(cabecalho(page)).toContainText("Aguardando aprovação");
+    await sair(page);
+  });
+
+  await test.step("Neto aprova com valor final de R$ 80.000 e vê o lucro", async () => {
+    await entrar(page, "neto@ab.com", SENHAS.neto, "Neto");
+    await page.goto(urlServico);
+    await passo(page).getByLabel("Valor final a cobrar (R$)").fill("80.000,00");
+    await passo(page).getByRole("button", { name: "Aprovar serviço" }).click();
+    await expect(cabecalho(page)).toContainText("Aguardando autorização da fiscal");
+    await expect(page.locator(".numero", { hasText: "Lucro" })).toContainText("R$ 77.000,00");
+    await expect(page.locator(".lista-custos")).toContainText("Aprovado");
+    await sair(page);
+  });
+
+  await test.step("Bruno registra a autorização da fiscal", async () => {
+    await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
+    await page.goto(urlServico);
+    await passo(page).getByLabel(/^Referência/).fill("Ofício 12/2026");
+    await passo(page).getByRole("button", { name: "Registrar autorização" }).click();
+    await expect(cabecalho(page)).toContainText("Autorizado");
+    await sair(page);
+  });
+
+  await test.step("Neto monta e fecha a medição: saldo vai para R$ 820.000", async () => {
+    await entrar(page, "neto@ab.com", SENHAS.neto, "Neto");
+    await page.goto(urlContrato);
+    await page.getByRole("button", { name: "Abrir medição" }).click();
+    await expect(page).toHaveURL(/\/medicoes\//);
+
+    await page.getByRole("button", { name: "Incluir" }).click();
+    const incluidos = page.locator("section", { has: page.getByRole("heading", { name: "Serviços nesta medição" }) });
+    await expect(incluidos).toContainText("Troca de telhado");
+    await expect(page.locator(".numero", { hasText: "Saldo depois de fechar" })).toContainText("R$ 820.000,00");
+
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Fechar medição" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Fechada");
+
+    await page.goto(urlContrato);
+    await expect(page.locator(".numero-destaque")).toContainText("R$ 820.000,00");
+    await expect(page.locator(".numero", { hasText: "Já cobrado" })).toContainText("R$ 80.000,00");
+  });
+});

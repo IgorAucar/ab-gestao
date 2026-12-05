@@ -12,7 +12,9 @@ export async function gravarCookieSessao(token: string, expiraEm: Date) {
   (await cookies()).set(COOKIE_SESSAO, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Em produção (HTTPS) o cookie é "secure". COOKIE_SECURE=false libera testar
+    // pelo IP da rede local (ex.: celular acessando o computador).
+    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
     path: "/",
     expires: expiraEm,
     maxAge: DURACAO_SESSAO_DIAS * 24 * 60 * 60,

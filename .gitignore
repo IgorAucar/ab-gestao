@@ -18,3 +18,7 @@ Thumbs.db
 
 # uploads locais de anexos
 uploads/
+
+# playwright
+test-results/
+playwright-report/

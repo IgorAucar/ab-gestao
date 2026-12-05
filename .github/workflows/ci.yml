@@ -63,3 +63,25 @@ jobs:
 
       - name: Testes (unitários + integração)
         run: npm test
+
+      - name: Preparar banco do teste de ponta a ponta
+        run: |
+          PGPASSWORD=ab psql -h localhost -U ab -d ab_gestao -c "CREATE DATABASE ab_e2e;"
+          DATABASE_URL=postgresql://ab:ab@localhost:5432/ab_e2e?schema=public npx prisma migrate deploy
+
+      - name: Instalar navegador (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Teste de ponta a ponta (telas)
+        env:
+          DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_e2e?schema=public
+          UPLOAD_DIR: /tmp/ab-uploads
+        run: npx playwright test
+
+      - name: Guardar evidências do teste de telas (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: test-results/
+          retention-days: 7
