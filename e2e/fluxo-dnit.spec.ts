@@ -66,9 +66,9 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByLabel("Limite do contrato (R$)").fill("900.000,00");
     await page.getByLabel("Prazo (meses)").fill("20");
     await page.getByRole("button", { name: "Criar contrato" }).click();
-    await expect(page).toHaveURL(/\/contratos\/[^/]+$/);
-    urlContrato = page.url();
+    await expect(page).toHaveURL(/\/contratos\/(?!novo)[^/]+$/);
     await expect(page.locator(".numero-destaque")).toContainText("R$ 900.000,00");
+    urlContrato = page.url();
     await sair(page);
   });
 
