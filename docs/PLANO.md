@@ -14,7 +14,7 @@ Primeiro contrato: DNIT (limite R$ 900.000 em 20 meses).
    migrações + build + tipos + testes contra um PostgreSQL real.
 5. Só passa para a próxima etapa com o CI verde e o teste manual combinado.
 
-## Etapa 0 — Fundação ✅
+## Etapa 0 — Fundação ✅ (na `main`)
 
 - Projeto Next.js + TypeScript, PostgreSQL via docker-compose, Prisma.
 - Migração inicial: `Usuario` (papéis ADMIN, OPERACIONAL, ORCAMENTO, RH) e `Contrato`.
@@ -22,17 +22,28 @@ Primeiro contrato: DNIT (limite R$ 900.000 em 20 meses).
 - Rota `/api/health` (aplicação + banco).
 - Testes unitários e de integração; CI no GitHub Actions.
 
-## Etapa 1 — Serviços e contratos
+## Etapa 1 — Serviços e contratos ✅ (branch `etapa-1`)
 
-- Login com usuário e senha; permissões por papel (preço final e lucro só para ADMIN).
-- Cadastro de contratos; saldo do contrato em destaque.
-- Ficha do serviço: registro (Bruno), orçamento + cálculo anexado (Carol),
-  cotações das lojas e mão de obra, autorização da fiscal, aprovação de custos (Neto),
-  preço final definido manualmente pelo ADM.
-- Anexos (fotos, propostas, orçamentos).
-- Medição mensal: junta serviços autorizados, mostra o total antes de confirmar;
-  saldo só cai no **fechamento**; bloqueia cobrar acima do limite e cobrar o mesmo serviço duas vezes.
-- Mudança de custo durante a obra passa por nova aprovação do ADM.
+Cobre os passos 1 a 5 do caminho do serviço da proposta.
+
+- **1.1 Acesso:** login com e-mail e senha (scrypt), sessão em cookie httpOnly,
+  configuração inicial do primeiro ADMIN, cadastro de usuários pelo ADMIN
+  (perfil, desativar, redefinir senha), permissões em `src/dominio/permissoes.ts`.
+- **1.2 Núcleo:** contratos com saldo; ficha do serviço (registro → orçamento →
+  aprovação e valor final → autorização da fiscal); custos com aprovação (mudança
+  de custo aprovado passa por nova aprovação); anexos; histórico; medição com
+  prévia, saldo só no fechamento, bloqueio acima do limite e de cobrança dupla.
+- **1.3 Telas:** início com "precisa de atenção" por perfil, contrato, novo
+  serviço (com fotos, pensado para o celular), ficha do serviço, medição,
+  usuários; atalho na tela do celular (manifesto).
+- **Testes:** unitários, integração com PostgreSQL e teste de ponta a ponta
+  com navegador percorrendo o caminho completo (DNIT 900 mil → 820 mil).
+
+Regras de visibilidade: preço final, lucro, saldo, medições → só ADMIN.
+Bruno e Carol veem orçamento e custos. RH ainda não acessa serviços.
+
+Fica para depois (anotado): limite de tentativas de login; armazenamento
+externo de anexos se a hospedagem não tiver disco permanente.
 
 ## Etapa 2 — Financeiro
 

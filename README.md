@@ -18,23 +18,43 @@ npm run db:deploy           # aplica as migrações
 npm run dev                 # abre em http://localhost:3000
 ```
 
+No primeiro acesso o sistema abre a **configuração inicial** para criar o
+administrador (Neto). Os demais usuários são criados por ele em **Usuários**.
+
+Para testar pelo celular na mesma rede (`http://IP-do-computador:3000`) com
+`npm run build && npm start`, defina `COOKIE_SECURE=false` no `.env`
+(em produção, com HTTPS, deixe sem).
+
 Saúde da aplicação e do banco: http://localhost:3000/api/health
 
 ## Testes
 
 ```bash
-npm test          # unitários; os de integração rodam se DATABASE_URL estiver definida
+npm run db:teste  # (uma vez) cria/zera o banco de TESTE definido em TEST_DATABASE_URL
+npm test          # unitários + integração (a integração só roda com TEST_DATABASE_URL)
 npm run typecheck
 npm run build
 ```
 
-No PowerShell, para incluir os testes de integração com o banco local:
+Os testes de integração **apagam tudo** no banco de teste, por isso ele é
+separado (`ab_gestao_teste`). O script recusa usar o mesmo banco do `DATABASE_URL`.
 
-```powershell
-$env:DATABASE_URL="postgresql://ab:ab@localhost:5432/ab_gestao?schema=public"; npm test
+Teste de ponta a ponta (navegador), com um banco vazio só para ele:
+
+```bash
+npx playwright install chromium   # uma vez
+npm run build
+npm run test:e2e                  # usa o DATABASE_URL do ambiente: aponte para um banco vazio
 ```
 
-O GitHub Actions roda tudo (migrações, build, tipos e testes com PostgreSQL) a cada push.
+O GitHub Actions roda tudo a cada push: migrações, build, tipos, testes
+unitários e de integração com PostgreSQL e o teste de ponta a ponta.
+
+## Anexos
+
+Fotos, cotações e PDFs ficam na pasta `UPLOAD_DIR` (padrão `uploads/`, fora
+do Git), até 15 MB cada. Na hospedagem, essa pasta precisa ser permanente
+(ou troque `src/lib/armazenamento.ts` por um armazenamento externo).
 
 ## Banco de dados
 
