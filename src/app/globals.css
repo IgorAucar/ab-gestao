@@ -58,3 +58,169 @@ body {
 .cartao p {
   color: var(--texto-suave);
 }
+
+/* ---------- base de telas (etapa 1) ---------- */
+a {
+  color: var(--azul-700);
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.conteudo {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.conteudo .cartao {
+  max-width: none;
+  margin: 0 0 1rem;
+}
+
+.topo {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.topo-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.topo-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 400;
+}
+
+.topo-nav a,
+.topo-nav .botao-link {
+  color: #fff;
+}
+
+.topo-usuario {
+  opacity: 0.85;
+}
+
+.tela-acesso {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.tela-acesso .cartao {
+  width: 100%;
+  max-width: 24rem;
+  margin: 0;
+}
+
+.marca-grande {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 0 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--azul-900);
+  color: #fff;
+  font-weight: 700;
+}
+
+.formulario {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.formulario label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.formulario label.linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--texto);
+}
+
+input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.botao {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--azul-700);
+  color: #fff;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.botao-link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.aviso {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.aviso-erro {
+  background: #fef2f2;
+  color: var(--atrasado);
+}
+
+.aviso-ok {
+  background: #f0fdf4;
+  color: var(--pago);
+}
+
+.inativo {
+  opacity: 0.6;
+}

@@ -26,6 +26,8 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_gestao?schema=public
+      # No CI o banco é descartável, então os testes podem usar o mesmo.
+      TEST_DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_gestao?schema=public
       SHADOW_DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_shadow?schema=public
 
     steps:

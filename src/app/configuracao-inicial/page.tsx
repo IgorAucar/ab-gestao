@@ -1,0 +1,40 @@
+import { redirect } from "next/navigation";
+import { Formulario } from "@/componentes/Formulario";
+import { SENHA_MINIMA } from "@/lib/senha";
+import { existeAlgumUsuario } from "@/nucleo/auth";
+import { configurarPrimeiroAdmin } from "../login/actions";
+
+export const dynamic = "force-dynamic";
+
+// Aparece uma única vez: quando o banco ainda não tem nenhum usuário.
+export default async function ConfiguracaoInicial() {
+  if (await existeAlgumUsuario()) redirect("/login");
+
+  return (
+    <main className="tela-acesso">
+      <div className="cartao">
+        <p className="marca-grande">AB</p>
+        <h1>Configuração inicial</h1>
+        <p className="suave">Crie o acesso do administrador. Os outros usuários são cadastrados depois, por ele.</p>
+        <Formulario acao={configurarPrimeiroAdmin} botao="Criar administrador">
+          <label>
+            Nome
+            <input name="nome" required />
+          </label>
+          <label>
+            E-mail
+            <input name="email" type="email" autoComplete="username" required />
+          </label>
+          <label>
+            Senha (mínimo {SENHA_MINIMA} caracteres)
+            <input name="senha" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
+          </label>
+          <label>
+            Repita a senha
+            <input name="confirmacao" type="password" autoComplete="new-password" required />
+          </label>
+        </Formulario>
+      </div>
+    </main>
+  );
+}

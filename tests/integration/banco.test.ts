@@ -1,35 +1,21 @@
 // Testes contra um PostgreSQL de verdade (com as migrações aplicadas).
-// Rodam quando DATABASE_URL está definida — no CI e na máquina de quem
-// desenvolve com o banco do docker-compose ligado. Sem banco, são pulados.
-import { PrismaClient, Prisma } from "@prisma/client";
+// Rodam quando TEST_DATABASE_URL está definida; sem ela, são pulados.
+import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decimalParaCentavos } from "@/lib/dinheiro";
-
-const temBanco = Boolean(process.env.DATABASE_URL);
-const PREFIXO = "__teste_etapa0__";
+import { prisma } from "@/lib/prisma";
+import { criarUsuarioTeste, limparTudo, temBanco } from "./apoio";
 
 describe.skipIf(!temBanco)("banco de dados (integração)", () => {
-  let prisma: PrismaClient;
-
-  beforeAll(async () => {
-    prisma = new PrismaClient();
-    await limpar();
-  });
-
+  beforeAll(limparTudo);
   afterAll(async () => {
-    await limpar();
     await prisma.$disconnect();
   });
-
-  async function limpar() {
-    await prisma.contrato.deleteMany({ where: { nome: { startsWith: PREFIXO } } });
-    await prisma.usuario.deleteMany({ where: { email: { startsWith: PREFIXO } } });
-  }
 
   it("grava e lê o contrato do DNIT com o limite exato", async () => {
     const criado = await prisma.contrato.create({
       data: {
-        nome: `${PREFIXO}DNIT`,
+        nome: "DNIT",
         orgao: "DNIT",
         valorLimite: new Prisma.Decimal("900000.00"),
         prazoMeses: 20,
@@ -44,24 +30,23 @@ describe.skipIf(!temBanco)("banco de dados (integração)", () => {
   });
 
   it("não deixa cadastrar dois contratos com o mesmo nome", async () => {
-    const dados = {
-      nome: `${PREFIXO}SEMED`,
-      valorLimite: new Prisma.Decimal("1000.00"),
-      prazoMeses: 12,
-    };
+    const dados = { nome: "SEMED", valorLimite: new Prisma.Decimal("1000.00"), prazoMeses: 12 };
     await prisma.contrato.create({ data: dados });
-    await expect(prisma.contrato.create({ data: dados })).rejects.toMatchObject({
-      code: "P2002",
-    });
+    await expect(prisma.contrato.create({ data: dados })).rejects.toMatchObject({ code: "P2002" });
   });
 
   it("cria usuário com papel padrão OPERACIONAL e e-mail único", async () => {
-    const email = `${PREFIXO}bruno@ab.local`;
-    const bruno = await prisma.usuario.create({ data: { nome: "Bruno", email } });
+    const bruno = await prisma.usuario.create({
+      data: { nome: "Bruno", email: "bruno@teste.local", senhaHash: "x" },
+    });
     expect(bruno.papel).toBe("OPERACIONAL");
-
     await expect(
-      prisma.usuario.create({ data: { nome: "Outro", email } }),
+      prisma.usuario.create({ data: { nome: "Outro", email: "bruno@teste.local", senhaHash: "x" } }),
     ).rejects.toMatchObject({ code: "P2002" });
+  });
+
+  it("apoio cria usuários com o papel pedido", async () => {
+    const carol = await criarUsuarioTeste("ORCAMENTO", "carol");
+    expect(carol.papel).toBe("ORCAMENTO");
   });
 });

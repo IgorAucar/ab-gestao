@@ -1,5 +1,5 @@
 // Schema do AB Gestão.
-// Etapa 0: apenas a fundação (usuários e contratos).
+// Etapa 0: fundação (usuários e contratos). Etapa 1.1: senha e sessões.
 // Cada etapa seguinte adiciona seus modelos com uma nova migração.
 
 generator client {
@@ -23,12 +23,28 @@ model Usuario {
   id         String   @id @default(cuid())
   nome       String
   email      String   @unique
+  senhaHash  String
   papel      Papel    @default(OPERACIONAL)
   ativo      Boolean  @default(true)
   criadoEm   DateTime @default(now())
   alteradoEm DateTime @updatedAt
 
+  sessoes Sessao[]
+
   @@map("usuarios")
+}
+
+/// Sessão de login. O cookie leva o token; aqui fica só o hash SHA-256.
+model Sessao {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadaEm  DateTime @default(now())
+  expiraEm  DateTime
+
+  @@index([usuarioId])
+  @@map("sessoes")
 }
 
 /// Cada contrato tem sua área separada (ex.: DNIT, limite R$ 900.000 em 20 meses).
