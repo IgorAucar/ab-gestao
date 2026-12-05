@@ -1,0 +1,47 @@
+// Schema do AB Gestão.
+// Etapa 0: apenas a fundação (usuários e contratos).
+// Cada etapa seguinte adiciona seus modelos com uma nova migração.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Perfis de acesso. Só ADMIN vê preço final e lucro.
+enum Papel {
+  ADMIN // Neto: cria contratos, aprova custos, define preço final, fecha medição
+  OPERACIONAL // Bruno: registra serviços, cotações, mão de obra, autorização da fiscal
+  ORCAMENTO // Carol: orçamento inicial e cálculo
+  RH // Josy: avisos de pagamento da equipe (acesso a confirmar)
+}
+
+model Usuario {
+  id         String   @id @default(cuid())
+  nome       String
+  email      String   @unique
+  papel      Papel    @default(OPERACIONAL)
+  ativo      Boolean  @default(true)
+  criadoEm   DateTime @default(now())
+  alteradoEm DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+/// Cada contrato tem sua área separada (ex.: DNIT, limite R$ 900.000 em 20 meses).
+model Contrato {
+  id          String    @id @default(cuid())
+  nome        String    @unique
+  orgao       String?
+  valorLimite Decimal   @db.Decimal(14, 2)
+  prazoMeses  Int
+  dataInicio  DateTime? @db.Date
+  ativo       Boolean   @default(true)
+  criadoEm    DateTime  @default(now())
+  alteradoEm  DateTime  @updatedAt
+
+  @@map("contratos")
+}

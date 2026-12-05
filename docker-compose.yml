@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ab
+      POSTGRES_PASSWORD: ab
+      POSTGRES_DB: ab_gestao
+    ports:
+      - "5432:5432"
+    volumes:
+      - ab_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ab -d ab_gestao"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ab_pgdata:

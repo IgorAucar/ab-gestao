@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ab
+          POSTGRES_PASSWORD: ab
+          POSTGRES_DB: ab_gestao
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ab -d ab_gestao"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_gestao?schema=public
+      SHADOW_DATABASE_URL: postgresql://ab:ab@localhost:5432/ab_shadow?schema=public
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Validar schema do Prisma
+        run: npx prisma validate
+
+      - name: Migrações batem com o schema
+        run: |
+          PGPASSWORD=ab psql -h localhost -U ab -d ab_gestao -c "CREATE DATABASE ab_shadow;"
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+
+      - name: Aplicar migrações
+        run: npx prisma migrate deploy
+
+      - name: Build
+        run: npm run build
+
+      - name: Checagem de tipos
+        run: npm run typecheck
+
+      - name: Testes (unitários + integração)
+        run: npm test
