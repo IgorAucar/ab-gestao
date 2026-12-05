@@ -224,3 +224,372 @@ input[type="checkbox"] {
 .inativo {
   opacity: 0.6;
 }
+
+/* ---------- telas de contratos, serviços e medição ---------- */
+h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+}
+
+.trilha {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  margin: 0 0 0.75rem;
+}
+
+.titulo-com-acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.titulo-com-acao h1,
+.titulo-com-acao h2 {
+  margin: 0;
+}
+
+.acoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+a.botao {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.botao-secundario {
+  background: #fff;
+  color: var(--azul-700);
+  border: 1px solid #bfdbfe;
+}
+
+.botao-perigo {
+  background: var(--atrasado);
+}
+
+.formulario-linha {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formulario-linha label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.formulario-linha .botao {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.formulario-linha .aviso {
+  flex-basis: 100%;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.numero {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+}
+
+.cartao .numero {
+  box-shadow: none;
+  background: var(--azul-50);
+}
+
+.numero-titulo {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.numero strong {
+  font-size: 1.15rem;
+}
+
+.numero-destaque {
+  background: var(--azul-900) !important;
+  color: #fff;
+}
+
+.numero-destaque .numero-titulo {
+  color: #bfdbfe;
+}
+
+.numero-alerta strong {
+  color: var(--atrasado);
+}
+
+.grade-contratos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.cartao-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.cartao-link:hover {
+  border-color: #bfdbfe;
+}
+
+.cartao-link .numeros {
+  margin: 0.75rem 0 0;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiqueta-pago {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.etiqueta-vencendo {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.etiqueta-atrasado {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.etiqueta-andamento {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.etiqueta-neutro {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.aba {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.aba.ativa {
+  background: var(--azul-700);
+  color: #fff;
+}
+
+.lista-servicos,
+.lista-custos,
+.lista-anexos,
+.lista-simples,
+.historico {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-servicos li + li,
+.lista-custos li + li,
+.lista-anexos li + li {
+  border-top: 1px solid #e2e8f0;
+}
+
+.item-servico {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.item-titulo {
+  font-weight: 600;
+  color: var(--azul-900);
+}
+
+.item-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.item-valor {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.lista-simples li {
+  padding: 0.25rem 0;
+}
+
+.grupo-pendencia + .grupo-pendencia {
+  margin-top: 0.75rem;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.75rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabela th {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.direita {
+  text-align: right !important;
+}
+
+.cabecalho-servico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: -0.5rem;
+}
+
+.descricao {
+  white-space: pre-wrap;
+}
+
+.passo {
+  border-left: 4px solid var(--andamento);
+}
+
+.bloco-admin {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.custo-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+}
+
+.custo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+
+.detalhes summary {
+  cursor: pointer;
+  color: var(--azul-700);
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+.detalhes[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+details.cartao summary {
+  margin: 0;
+}
+
+.lista-anexos li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.6rem 0;
+}
+
+.miniatura {
+  width: 4rem;
+  height: 4rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  background: var(--azul-50);
+}
+
+.icone-arquivo {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.4rem;
+  background: var(--azul-50);
+  color: var(--azul-700);
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.historico li {
+  padding: 0.35rem 0;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+@media (max-width: 40rem) {
+  .topo {
+    padding: 0.75rem 1rem;
+  }
+
+  .topo-usuario {
+    display: none;
+  }
+
+  .conteudo .cartao {
+    padding: 1rem;
+  }
+
+  .botao {
+    width: 100%;
+    text-align: center;
+  }
+
+  .formulario-linha .botao {
+    width: auto;
+  }
+}
