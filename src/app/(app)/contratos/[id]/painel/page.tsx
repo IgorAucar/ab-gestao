@@ -58,7 +58,8 @@ export default async function PainelFinanceiro({
   const p = await ouNaoEncontrado(obterPainelFinanceiro(ator, id, chave));
   const { entradas: e, gastos: g, lucro, numerosContrato: n, alertas: a } = p;
 
-  const alertas = [
+  type Alerta = { texto: string; valor?: number; href: string; grave?: boolean };
+  const possiveis: (Alerta | false)[] = [
     a.atrasadas.qtd > 0 && { texto: `${a.atrasadas.qtd} conta(s) atrasada(s)`, valor: a.atrasadas.valor, href: `/contratos/${id}/contas`, grave: true },
     a.vencendo7.qtd > 0 && { texto: `${a.vencendo7.qtd} conta(s) vencendo em até 7 dias`, valor: a.vencendo7.valor, href: `/contratos/${id}/contas` },
     e.aguardandoEnvio.qtd > 0 && { texto: `${e.aguardandoEnvio.qtd} medição(ões) com valor a enviar para a nota`, valor: e.aguardandoEnvio.valor, href: `/contratos/${id}` },
@@ -66,7 +67,8 @@ export default async function PainelFinanceiro({
     e.aguardandoRecebimento.qtd > 0 && { texto: `${e.aguardandoRecebimento.qtd} medição(ões) esperando o pagamento`, valor: e.aguardandoRecebimento.valor, href: `/contratos/${id}` },
     a.servicosAguardandoAprovacao > 0 && { texto: `${a.servicosAguardandoAprovacao} serviço(s) esperando aprovação`, href: `/contratos/${id}` },
     a.custosPendentes > 0 && { texto: `${a.custosPendentes} custo(s) esperando aprovação`, href: `/` },
-  ].filter((x): x is { texto: string; valor?: number; href: string; grave?: boolean } => Boolean(x));
+  ];
+  const alertas = possiveis.filter((x): x is Alerta => Boolean(x));
 
   return (
     <>
