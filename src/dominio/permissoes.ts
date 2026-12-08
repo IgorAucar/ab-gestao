@@ -27,6 +27,10 @@ const REGRAS = {
   "servicos.cancelar": ["ADMIN"],
   "financeiro.verPrecoFinal": ["ADMIN"],
   "medicoes.gerenciar": ["ADMIN"],
+  // Etapa 2
+  "financeiro.gerenciar": ["ADMIN"],
+  "equipe.ver": ["ADMIN", "RH"],
+  "equipe.gerenciar": ["ADMIN"],
 } as const satisfies Record<string, readonly Papel[]>;
 
 export type Acao = keyof typeof REGRAS;

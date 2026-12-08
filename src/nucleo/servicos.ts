@@ -2,6 +2,8 @@
 // Toda função confere permissão e status. Preço final e lucro só saem para o ADMIN.
 import { Prisma, type TipoCusto } from "@prisma/client";
 import { exigir, pode, type Ator } from "@/dominio/permissoes";
+import { custoDoServico, situacaoDaConta, type Situacao } from "@/dominio/financeiro";
+import { dataDoBanco } from "@/dominio/periodo";
 import {
   calcularLucro,
   exigirStatus,
@@ -15,6 +17,7 @@ import {
   decimalParaCentavos,
   formatarCentavos,
 } from "@/lib/dinheiro";
+import { hojeManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroPermissao, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 
@@ -344,6 +347,18 @@ export type CustoDTO = {
   aprovado: boolean;
   substituiId: string | null;
   criadoEm: Date;
+  /** Já virou conta a pagar (só preenchido para o ADMIN). */
+  temConta: boolean;
+};
+
+export type ContaLigadaDTO = {
+  id: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  pagoEm: string | null;
+  situacao: Situacao;
+  itemCustoId: string | null;
 };
 
 export type ServicoResumoDTO = {
@@ -369,22 +384,35 @@ export type ServicoDTO = ServicoResumoDTO & {
   custos: CustoDTO[];
   /** Custos que já foram substituídos ou retirados (para consulta). */
   custosAnteriores: CustoDTO[];
-  totais: { custosAprovados: number; custosPendentes: number; lucro: number | null };
+  totais: {
+    custosAprovados: number;
+    custosPendentes: number;
+    /** Contas a pagar ligadas ao serviço (só ADMIN; 0 para os demais). */
+    custoReal: number;
+    /** Custos aprovados que ainda não viraram conta. */
+    custoEstimado: number;
+    lucro: number | null;
+  };
+  /** Contas a pagar ligadas (só para o ADMIN). */
+  contas: ContaLigadaDTO[];
   anexos: { id: string; tipo: string; nomeOriginal: string; mime: string; tamanho: number; enviadoPor: string; enviadoPorId: string; criadoEm: Date }[];
   historico: { id: string; acao: string; detalhe: string | null; usuario: string; criadoEm: Date }[];
   verFinanceiro: boolean;
 };
 
-function custoDTO(i: {
-  id: string;
-  tipo: TipoCusto;
-  descricao: string;
-  fornecedor: string | null;
-  valor: Prisma.Decimal;
-  aprovado: boolean;
-  substituiId: string | null;
-  criadoEm: Date;
-}): CustoDTO {
+function custoDTO(
+  i: {
+    id: string;
+    tipo: TipoCusto;
+    descricao: string;
+    fornecedor: string | null;
+    valor: Prisma.Decimal;
+    aprovado: boolean;
+    substituiId: string | null;
+    criadoEm: Date;
+  },
+  comConta = new Set<string>(),
+): CustoDTO {
   return {
     id: i.id,
     tipo: i.tipo,
@@ -394,6 +422,7 @@ function custoDTO(i: {
     aprovado: i.aprovado,
     substituiId: i.substituiId,
     criadoEm: i.criadoEm,
+    temConta: comConta.has(i.id),
   };
 }
 
@@ -438,12 +467,32 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
       itens: { orderBy: { criadoEm: "asc" } },
       anexos: { orderBy: { criadoEm: "desc" }, include: { enviadoPor: { select: { nome: true } } } },
       historico: { orderBy: { criadoEm: "desc" }, include: { usuario: { select: { nome: true } } } },
+      despesas: verFinanceiro ? { orderBy: { vencimento: "asc" } } : false,
     },
   });
   if (!s) throw new ErroNaoEncontrado("Serviço");
 
-  const custos = s.itens.filter((i) => i.ativo).map(custoDTO);
+  const hoje = hojeManaus();
+  const contas: ContaLigadaDTO[] = (s.despesas ?? []).map((d) => {
+    const vencimento = dataDoBanco(d.vencimento)!;
+    const pagoEm = dataDoBanco(d.pagoEm);
+    return {
+      id: d.id,
+      descricao: d.descricao,
+      valor: decimalParaCentavos(d.valor),
+      vencimento,
+      pagoEm,
+      situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
+      itemCustoId: d.itemCustoId,
+    };
+  });
+  const comConta = new Set(contas.map((c) => c.itemCustoId).filter((x): x is string => Boolean(x)));
+  const custos = s.itens.filter((i) => i.ativo).map((i) => custoDTO(i, comConta));
   const resumo = resumirCustos(custos.map((c) => ({ valorCentavos: c.valor, aprovado: c.aprovado, ativo: true })));
+  const custo = custoDoServico({
+    contasLigadas: contas.map((c) => ({ valor: c.valor, itemCustoId: c.itemCustoId })),
+    custosAprovados: custos.filter((c) => c.aprovado).map((c) => ({ id: c.id, valor: c.valor })),
+  });
   const valorFinal = centavosOuNulo(s.valorFinal);
 
   return {
@@ -463,12 +512,15 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
     autorizacaoReferencia: s.autorizacaoReferencia,
     criadoPor: s.criadoPor.nome,
     custos,
-    custosAnteriores: s.itens.filter((i) => !i.ativo).map(custoDTO),
+    custosAnteriores: s.itens.filter((i) => !i.ativo).map((i) => custoDTO(i)),
     totais: {
       custosAprovados: resumo.aprovados,
       custosPendentes: resumo.pendentes,
-      lucro: verFinanceiro ? calcularLucro(valorFinal, resumo.aprovados) : null,
+      custoReal: verFinanceiro ? custo.real : 0,
+      custoEstimado: verFinanceiro ? custo.estimado : resumo.aprovados,
+      lucro: verFinanceiro ? calcularLucro(valorFinal, custo.total) : null,
     },
+    contas,
     anexos: s.anexos.map((a) => ({
       id: a.id,
       tipo: a.tipo,

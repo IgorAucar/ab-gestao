@@ -30,6 +30,14 @@ describe("permissões", () => {
     expect(pode("RH", "contratos.ver")).toBe(false);
   });
 
+  it("financeiro só do ADMIN; RH vê os pagamentos da equipe sem poder mudar", () => {
+    expect(pode("ADMIN", "financeiro.gerenciar")).toBe(true);
+    for (const papel of ["OPERACIONAL", "ORCAMENTO", "RH"] as const) expect(pode(papel, "financeiro.gerenciar")).toBe(false);
+    expect(pode("RH", "equipe.ver")).toBe(true);
+    expect(pode("RH", "equipe.gerenciar")).toBe(false);
+    expect(pode("OPERACIONAL", "equipe.ver")).toBe(false);
+  });
+
   it("exigir lança ErroPermissao", () => {
     expect(() => exigir({ id: "1", papel: "OPERACIONAL" }, "servicos.aprovar")).toThrow(ErroPermissao);
     expect(() => exigir({ id: "1", papel: "ADMIN" }, "servicos.aprovar")).not.toThrow();

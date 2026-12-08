@@ -1,6 +1,7 @@
 // Schema do AB Gestão.
 // Etapa 0: fundação (usuários e contratos). Etapa 1.1: senha e sessões.
 // Etapa 1.2: serviços, custos, anexos, histórico e medição.
+// Etapa 2: contas a pagar, pagamentos da equipe, nota e recebimento.
 // Cada etapa seguinte adiciona seus modelos com uma nova migração.
 
 generator client {
@@ -34,6 +35,8 @@ model Usuario {
   servicosCriados Servico[]
   anexos          Anexo[]
   historicos      HistoricoServico[]
+  despesasCriadas Despesa[]
+  pagamentosFixos PagamentoFixo[]
 
   @@map("usuarios")
 }
@@ -63,8 +66,10 @@ model Contrato {
   criadoEm    DateTime  @default(now())
   alteradoEm  DateTime  @updatedAt
 
-  servicos Servico[]
-  medicoes Medicao[]
+  servicos        Servico[]
+  medicoes        Medicao[]
+  despesas        Despesa[]
+  pagamentosFixos PagamentoFixo[]
 
   @@map("contratos")
 }
@@ -105,6 +110,7 @@ model Servico {
   itens     ItemCusto[]
   anexos    Anexo[]
   historico HistoricoServico[]
+  despesas  Despesa[]
 
   @@unique([contratoId, numero])
   @@index([contratoId, status])
@@ -136,6 +142,9 @@ model ItemCusto {
   substituiId String?
   criadoEm    DateTime  @default(now())
 
+  /// Conta a pagar gerada a partir deste custo (custo real).
+  despesa Despesa?
+
   @@index([servicoId])
   @@map("itens_custo")
 }
@@ -146,13 +155,21 @@ enum TipoAnexo {
   CALCULO
   AUTORIZACAO
   PROPOSTA
+  BOLETO
+  COMPROVANTE
+  NOTA_FISCAL
   OUTRO
 }
 
+/// Arquivo ligado a UM destes: serviço, conta a pagar ou medição.
 model Anexo {
   id           String    @id @default(cuid())
-  servicoId    String
-  servico      Servico   @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  servicoId    String?
+  servico      Servico?  @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  despesaId    String?
+  despesa      Despesa?  @relation(fields: [despesaId], references: [id], onDelete: Cascade)
+  medicaoId    String?
+  medicao      Medicao?  @relation(fields: [medicaoId], references: [id], onDelete: Cascade)
   tipo         TipoAnexo
   nomeOriginal String
   chave        String    @unique
@@ -163,6 +180,8 @@ model Anexo {
   criadoEm     DateTime  @default(now())
 
   @@index([servicoId])
+  @@index([despesaId])
+  @@index([medicaoId])
   @@map("anexos")
 }
 
@@ -199,8 +218,95 @@ model Medicao {
   criadoEm   DateTime      @default(now())
   alteradoEm DateTime      @updatedAt
 
+  // Depois do fechamento (a nota é emitida fora do sistema):
+  /// Dia em que o Neto enviou o valor final à empresa responsável pela nota.
+  valorEnviadoEm DateTime? @db.Date
+  notaNumero     String?
+  notaData       DateTime? @db.Date
+  /// Valor que caiu na conta (pode ser menor que o total por retenções).
+  valorRecebido  Decimal?  @db.Decimal(14, 2)
+  recebidoEm     DateTime? @db.Date
+
   servicos Servico[]
+  anexos   Anexo[]
 
   @@unique([contratoId, referencia])
   @@map("medicoes")
+}
+
+enum CategoriaDespesa {
+  MATERIAL
+  MAO_DE_OBRA
+  TERCEIRIZADO
+  EQUIPE
+  GASOLINA
+  ALIMENTACAO
+  BOLETO
+  OUTRO
+}
+
+/// Conta a pagar do contrato. Pode ser ligada a um serviço (custo real) e,
+/// opcionalmente, ao custo aprovado que ela paga.
+model Despesa {
+  id                  String           @id @default(cuid())
+  contratoId          String
+  contrato            Contrato         @relation(fields: [contratoId], references: [id])
+  categoria           CategoriaDespesa
+  descricao           String
+  favorecido          String?
+  valor               Decimal          @db.Decimal(14, 2)
+  vencimento          DateTime         @db.Date
+  pagoEm              DateTime?        @db.Date
+  valorPago           Decimal?         @db.Decimal(14, 2)
+  observacao          String?
+  servicoId           String?
+  servico             Servico?         @relation(fields: [servicoId], references: [id])
+  itemCustoId         String?          @unique
+  itemCusto           ItemCusto?       @relation(fields: [itemCustoId], references: [id])
+  pagamentoFixoId     String?
+  pagamentoFixo       PagamentoFixo?   @relation(fields: [pagamentoFixoId], references: [id])
+  /// Mês de referência ("AAAA-MM") das contas geradas pelos pagamentos fixos.
+  competencia         String?
+  /// Valor ou data mudados só neste mês: não segue mais o valor do pagamento fixo.
+  ajustadoManualmente Boolean          @default(false)
+  /// Vazio nas contas geradas automaticamente pelos pagamentos fixos.
+  criadoPorId         String?
+  criadoPor           Usuario?         @relation(fields: [criadoPorId], references: [id])
+  criadoEm            DateTime         @default(now())
+  alteradoEm          DateTime         @updatedAt
+
+  anexos Anexo[]
+
+  @@unique([pagamentoFixoId, competencia])
+  @@index([contratoId, vencimento])
+  @@index([servicoId])
+  @@map("despesas")
+}
+
+enum RegraVencimento {
+  QUINTO_DIA_UTIL
+  DIA_20
+}
+
+/// Pagamento fixo da equipe (ex.: Bruno no 5º dia útil). Gera uma conta por mês.
+model PagamentoFixo {
+  id                String          @id @default(cuid())
+  contratoId        String
+  contrato          Contrato        @relation(fields: [contratoId], references: [id])
+  pessoa            String
+  /// Usuário do sistema que recebe este pagamento (vê o próprio aviso).
+  usuarioId         String?
+  usuario           Usuario?        @relation(fields: [usuarioId], references: [id])
+  regra             RegraVencimento
+  valor             Decimal         @db.Decimal(14, 2)
+  ativo             Boolean         @default(true)
+  /// Primeiro mês ("AAAA-MM") em que a conta é gerada.
+  inicioCompetencia String
+  criadoEm          DateTime        @default(now())
+  alteradoEm        DateTime        @updatedAt
+
+  despesas Despesa[]
+
+  @@index([contratoId])
+  @@map("pagamentos_fixos")
 }

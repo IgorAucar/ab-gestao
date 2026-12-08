@@ -12,6 +12,9 @@ export const NOMES_TIPO_ANEXO: Record<TipoAnexo, string> = {
   CALCULO: "Cálculo do orçamento",
   AUTORIZACAO: "Autorização da fiscal",
   PROPOSTA: "Proposta",
+  BOLETO: "Boleto",
+  COMPROVANTE: "Comprovante de pagamento",
+  NOTA_FISCAL: "Nota fiscal",
   OUTRO: "Outro",
 };
 
@@ -57,24 +60,69 @@ export async function anexar(ator: Ator, servicoId: string, tipo: string, arquiv
   }
 }
 
+/** Anexo de conta a pagar (boleto, comprovante) ou de medição (nota fiscal). Só ADMIN. */
+export async function anexarFinanceiro(
+  ator: Ator,
+  alvo: { despesaId: string } | { medicaoId: string },
+  tipo: string,
+  arquivo: ArquivoRecebido,
+) {
+  exigir(ator, "financeiro.gerenciar");
+  if (!TIPOS.includes(tipo as TipoAnexo)) throw new ErroRegra("Tipo de anexo inválido.");
+  validarArquivo(arquivo.mime, arquivo.conteudo.length);
+  if ("despesaId" in alvo) {
+    if (!(await prisma.despesa.findUnique({ where: { id: alvo.despesaId }, select: { id: true } }))) {
+      throw new ErroNaoEncontrado("Conta");
+    }
+  } else if (!(await prisma.medicao.findUnique({ where: { id: alvo.medicaoId }, select: { id: true } }))) {
+    throw new ErroNaoEncontrado("Medição");
+  }
+
+  const chave = await salvarArquivo(arquivo.conteudo, arquivo.mime);
+  try {
+    return await prisma.anexo.create({
+      data: {
+        ...alvo,
+        tipo: tipo as TipoAnexo,
+        nomeOriginal: limparNome(arquivo.nome),
+        chave,
+        mime: arquivo.mime,
+        tamanho: arquivo.conteudo.length,
+        enviadoPorId: ator.id,
+      },
+    });
+  } catch (erro) {
+    await apagarArquivo(chave);
+    throw erro;
+  }
+}
+
 export async function obterArquivoDoAnexo(ator: Ator, anexoId: string) {
-  exigir(ator, "servicos.ver");
   const anexo = await prisma.anexo.findUnique({ where: { id: anexoId } });
   if (!anexo) throw new ErroNaoEncontrado("Anexo");
+  // Anexo de serviço: quem vê serviços. Boleto, comprovante e nota: só o financeiro.
+  exigir(ator, anexo.servicoId ? "servicos.ver" : "financeiro.gerenciar");
   return { nome: anexo.nomeOriginal, mime: anexo.mime, conteudo: await lerArquivo(anexo.chave) };
 }
 
 /** Quem enviou ou o ADMIN pode apagar. */
 export async function removerAnexo(ator: Ator, anexoId: string) {
-  exigir(ator, "servicos.anexar");
   const anexo = await prisma.anexo.findUnique({ where: { id: anexoId } });
   if (!anexo) throw new ErroNaoEncontrado("Anexo");
+  if (!anexo.servicoId) {
+    exigir(ator, "financeiro.gerenciar");
+    await prisma.anexo.delete({ where: { id: anexoId } });
+    await apagarArquivo(anexo.chave);
+    return;
+  }
+  const servicoId = anexo.servicoId;
+  exigir(ator, "servicos.anexar");
   if (anexo.enviadoPorId !== ator.id && !pode(ator.papel, "servicos.aprovar")) {
     throw new ErroPermissao("Só quem enviou ou o administrador pode apagar este anexo.");
   }
   await prisma.$transaction(async (tx) => {
     await tx.anexo.delete({ where: { id: anexoId } });
-    await registrarHistorico(tx, anexo.servicoId, ator.id, "Anexo apagado", anexo.nomeOriginal);
+    await registrarHistorico(tx, servicoId, ator.id, "Anexo apagado", anexo.nomeOriginal);
   });
   await apagarArquivo(anexo.chave);
 }
