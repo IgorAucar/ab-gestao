@@ -37,6 +37,7 @@ const passo = (page: Page) => page.locator("section.passo");
 test("caminho do serviço no DNIT até o fechamento da medição", async ({ page }) => {
   let urlServico = "";
   let urlContrato = "";
+  let urlMedicao = "";
 
   await test.step("configuração inicial cria o Neto (administrador)", async () => {
     await page.goto("/");
@@ -149,6 +150,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.goto(urlContrato);
     await page.getByRole("button", { name: "Abrir medição" }).click();
     await expect(page).toHaveURL(/\/medicoes\//);
+    urlMedicao = page.url();
 
     await page.getByRole("button", { name: "Incluir" }).click();
     const incluidos = page.locator("section", { has: page.getByRole("heading", { name: "Serviços nesta medição" }) });
@@ -183,6 +185,37 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("Paga");
   });
 
+  await test.step("Etapa 2: Neto registra envio, nota e recebimento da medição", async () => {
+    await page.goto(urlMedicao);
+    const cobranca = page.locator("section", { has: page.getByRole("heading", { name: /Nota e recebimento/ }) });
+    await cobranca.getByRole("button", { name: "Marcar como enviado" }).click();
+    await expect(cobranca).toContainText("enviado em");
+    await cobranca.getByLabel("Número da nota").fill("2026/001");
+    await cobranca.getByRole("button", { name: "Guardar nota" }).click();
+    await expect(cobranca).toContainText("nota nº 2026/001");
+    await cobranca.getByLabel("Valor que entrou na conta (R$)").fill("80.000,00");
+    await cobranca.getByRole("button", { name: "Registrar recebimento" }).click();
+    await expect(cobranca.getByRole("heading")).toContainText("Recebida");
+  });
+
+  await test.step("Etapa 2: painel mostra o lucro no caixa e exporta o PDF", async () => {
+    await page.goto(urlContrato);
+    await page.getByRole("link", { name: "Painel financeiro", exact: true }).click();
+    await page.getByRole("link", { name: "Este mês", exact: true }).click();
+    // Recebido R$ 80.000 − pago R$ 3.200 (telhas) = R$ 76.800
+    await expect(page.locator(".destaque-lucro")).toContainText("R$ 76.800,00");
+    await expect(page.locator(".grafico svg")).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "Exportar PDF" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^painel-DNIT-mes-.*\.pdf$/);
+    const caminho = await download.path();
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(caminho!).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
   await test.step("Etapa 2: Neto cadastra o pagamento fixo do Bruno (5º dia útil)", async () => {
     await page.getByRole("link", { name: "Equipe", exact: true }).click();
     const novo = page.locator("details", { has: page.locator("summary", { hasText: "Novo pagamento fixo" }) });
@@ -204,6 +237,9 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("link", { name: /Lembretes/ }).click();
     await expect(page.getByText(/Bruno – 5º dia útil/).first()).toBeVisible();
     await expect(page.getByText("Telhas fibrocimento")).toHaveCount(0);
+    // Painel e PDF não abrem para o Bruno.
+    const pdf = await page.request.get(urlContrato.replace("/contratos/", "/api/contratos/") + "/painel-pdf");
+    expect(pdf.status()).toBe(404);
     await sair(page);
   });
 });

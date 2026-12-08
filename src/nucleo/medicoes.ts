@@ -1,7 +1,9 @@
 // Medição (cobrança do mês). O saldo do contrato só cai no FECHAMENTO.
 // Proteções: não cobra acima do limite e não cobra o mesmo serviço duas vezes.
 import { Prisma } from "@prisma/client";
+import { etapaCobranca, type EtapaCobranca } from "@/dominio/financeiro";
 import { somarMedicao, validarFechamento, validarReferencia } from "@/dominio/medicao";
+import { dataDoBanco } from "@/dominio/periodo";
 import { exigir, type Ator } from "@/dominio/permissoes";
 import { exigirStatus } from "@/dominio/servico";
 import { centavosOuNulo, centavosParaDecimalTexto } from "@/lib/dinheiro";
@@ -100,6 +102,16 @@ export type PreviaMedicao = {
   saldoAtual: number;
   saldoDepois: number;
   ultrapassaLimite: boolean;
+  /** Depois do fechamento: envio do valor, nota e recebimento. */
+  cobranca: {
+    etapa: EtapaCobranca;
+    valorEnviadoEm: string | null;
+    notaNumero: string | null;
+    notaData: string | null;
+    valorRecebido: number | null;
+    recebidoEm: string | null;
+    anexos: { id: string; tipo: string; nomeOriginal: string }[];
+  } | null;
 };
 
 /** O que o ADMIN vê antes de confirmar: soma e saldo depois do fechamento. */
@@ -110,6 +122,7 @@ export async function previaMedicao(ator: Ator, medicaoId: string): Promise<Prev
     include: {
       contrato: { select: { id: true, nome: true } },
       servicos: { orderBy: { numero: "asc" } },
+      anexos: { select: { id: true, tipo: true, nomeOriginal: true }, orderBy: { criadoEm: "asc" } },
     },
   });
   if (!medicao) throw new ErroNaoEncontrado("Medição");
@@ -138,6 +151,15 @@ export async function previaMedicao(ator: Ator, medicaoId: string): Promise<Prev
       saldoAtual: financeiro.saldo,
       saldoDepois: financeiro.saldo,
       ultrapassaLimite: false,
+      cobranca: {
+        etapa: etapaCobranca(medicao),
+        valorEnviadoEm: dataDoBanco(medicao.valorEnviadoEm),
+        notaNumero: medicao.notaNumero,
+        notaData: dataDoBanco(medicao.notaData),
+        valorRecebido: centavosOuNulo(medicao.valorRecebido),
+        recebidoEm: dataDoBanco(medicao.recebidoEm),
+        anexos: medicao.anexos,
+      },
     };
   }
 
@@ -163,6 +185,7 @@ export async function previaMedicao(ator: Ator, medicaoId: string): Promise<Prev
     saldoAtual: financeiro.saldo,
     saldoDepois: financeiro.saldo - total,
     ultrapassaLimite: total > financeiro.saldo,
+    cobranca: null,
   };
 }
 
@@ -203,6 +226,8 @@ export type MedicaoResumo = {
   qtdServicos: number;
   total: number;
   fechadaEm: Date | null;
+  /** null enquanto aberta. */
+  etapaCobranca: EtapaCobranca | null;
 };
 
 export async function listarMedicoes(ator: Ator, contratoId: string): Promise<MedicaoResumo[]> {
@@ -222,6 +247,7 @@ export async function listarMedicoes(ator: Ator, contratoId: string): Promise<Me
         ? (centavosOuNulo(m.valorTotal) ?? 0)
         : somarMedicao(m.servicos.map((s) => ({ numero: 0, status: "", valorFinal: centavosOuNulo(s.valorFinal) }))),
     fechadaEm: m.fechadaEm,
+    etapaCobranca: m.status === "FECHADA" ? etapaCobranca(m) : null,
   }));
 }
 

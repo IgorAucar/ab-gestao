@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
 import { Etiqueta, EtiquetaStatus, Numero, Valor } from "@/componentes/ui";
+import { NOMES_ETAPA_COBRANCA } from "@/dominio/financeiro";
 import { nomeReferencia } from "@/dominio/medicao";
 import { pode } from "@/dominio/permissoes";
 import type { StatusServico } from "@/dominio/servico";
@@ -101,7 +102,14 @@ export default async function Contrato({
                       {m.status === "ABERTA" ? (
                         <Etiqueta cor="andamento">Em montagem</Etiqueta>
                       ) : (
-                        <Etiqueta cor="pago">Fechada em {m.fechadaEm ? formatarData(m.fechadaEm) : ""}</Etiqueta>
+                        <>
+                          <Etiqueta cor="neutro">Fechada em {m.fechadaEm ? formatarData(m.fechadaEm) : ""}</Etiqueta>{" "}
+                          {m.etapaCobranca && (
+                            <Etiqueta cor={m.etapaCobranca === "RECEBIDA" ? "pago" : "vencendo"}>
+                              {NOMES_ETAPA_COBRANCA[m.etapaCobranca]}
+                            </Etiqueta>
+                          )}
+                        </>
                       )}
                     </td>
                     <td>{m.qtdServicos}</td>

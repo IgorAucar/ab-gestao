@@ -686,3 +686,183 @@ details.cartao summary {
     text-align: left !important;
   }
 }
+
+/* ---------- etapa 2: painel financeiro e cobrança ---------- */
+.destaque-lucro {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.25rem 1.5rem;
+  margin: 0 0 1rem;
+  border-radius: 0.75rem;
+  background: var(--azul-900);
+  color: #fff;
+}
+
+.destaque-lucro .numero-titulo {
+  color: #bfdbfe;
+  font-size: 0.85rem;
+}
+
+.destaque-lucro strong {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.destaque-lucro span:last-child {
+  font-size: 0.85rem;
+  color: #dbeafe;
+}
+
+.destaque-lucro.negativo {
+  background: #7f1d1d;
+}
+
+.negativo {
+  color: var(--atrasado);
+}
+
+.alertas {
+  border-left: 4px solid var(--vencendo);
+}
+
+.alerta-grave a {
+  color: var(--atrasado);
+  font-weight: 600;
+}
+
+.grade-painel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+
+.grade-painel .cartao {
+  margin: 0;
+}
+
+.grade-painel + .cartao,
+.grade-painel {
+  margin-bottom: 1rem;
+}
+
+.pares {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.pares dt {
+  color: var(--texto-suave);
+}
+
+.pares dd {
+  margin: 0;
+  text-align: right;
+}
+
+.progresso {
+  display: block;
+  height: 0.4rem;
+  margin-top: 0.3rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.progresso span {
+  display: block;
+  height: 100%;
+  background: var(--azul-700);
+  border-radius: 999px;
+}
+
+.grafico {
+  margin: 0 0 1rem;
+}
+
+.grafico svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.legenda {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  margin-bottom: 0.5rem;
+}
+
+.legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chip {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+/* cores de série validadas (azul e laranja da paleta de referência) */
+.chip-recebido,
+.barra-recebido {
+  background: #257de0;
+  fill: #257de0;
+}
+
+.chip-pago,
+.barra-pago {
+  background: #f47230;
+  fill: #f47230;
+}
+
+.grafico .grade {
+  stroke: #eef2f7;
+  stroke-width: 1;
+}
+
+.grafico .eixo {
+  stroke: #cbd5e1;
+  stroke-width: 1;
+}
+
+.grafico .rotulo-eixo {
+  font-size: 11px;
+  fill: var(--texto-suave);
+}
+
+.grafico .alvo {
+  fill: transparent;
+}
+
+.grafico .alvo:hover {
+  fill: rgb(37 125 224 / 0.06);
+}
+
+.etapas-cobranca {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.etapas-cobranca li {
+  padding-left: 0.75rem;
+  border-left: 3px solid #cbd5e1;
+}
+
+.etapas-cobranca li.feito {
+  border-left-color: var(--pago);
+}
+
+.legenda.suave,
+p.legenda {
+  font-size: 0.8rem;
+}

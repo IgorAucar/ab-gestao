@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
-import { Etiqueta, Numero, Valor } from "@/componentes/ui";
+import { CampoDinheiro, Etiqueta, Numero, Valor } from "@/componentes/ui";
+import { NOMES_ETAPA_COBRANCA } from "@/dominio/financeiro";
 import { nomeReferencia } from "@/dominio/medicao";
 import { formatarCentavos } from "@/lib/dinheiro";
-import { formatarDataHora } from "@/lib/datas";
+import { formatarData, formatarDataHora, hojeManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
 import { previaMedicao } from "@/nucleo/medicoes";
-import { excluir, fechar, incluir, retirar } from "../actions";
+import { desfazerReceber, enviarValor, excluir, fechar, guardarNota, incluir, receber, retirar } from "../actions";
+
+function dataCurta(texto: string) {
+  return formatarData(new Date(`${texto}T00:00:00Z`), true);
+}
 
 export default async function Medicao({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,6 +51,90 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
           <Numero titulo="Saldo atual do contrato" centavos={m.saldoAtual} />
         )}
       </section>
+
+      {m.cobranca && (
+        <section className="cartao passo">
+          <h2>
+            Nota e recebimento{" "}
+            <Etiqueta cor={m.cobranca.etapa === "RECEBIDA" ? "pago" : "vencendo"}>{NOMES_ETAPA_COBRANCA[m.cobranca.etapa]}</Etiqueta>
+          </h2>
+          <ol className="etapas-cobranca">
+            <li className={m.cobranca.valorEnviadoEm ? "feito" : ""}>
+              <strong>1. Enviar o valor final para a empresa da nota</strong>
+              {m.cobranca.valorEnviadoEm ? (
+                <span className="suave"> — enviado em {dataCurta(m.cobranca.valorEnviadoEm)}</span>
+              ) : (
+                <Formulario acao={enviarValor} botao="Marcar como enviado" variante="linha">
+                  {ids}
+                  <label>
+                    em <input name="data" type="date" defaultValue={hojeManaus()} max={hojeManaus()} required />
+                  </label>
+                </Formulario>
+              )}
+            </li>
+            <li className={m.cobranca.notaData ? "feito" : ""}>
+              <strong>2. Guardar a nota emitida</strong>
+              {m.cobranca.notaData ? (
+                <span className="suave">
+                  {" "}
+                  — nota nº {m.cobranca.notaNumero} de {dataCurta(m.cobranca.notaData)}
+                </span>
+              ) : (
+                <Formulario acao={guardarNota} botao="Guardar nota">
+                  {ids}
+                  <label>
+                    Número da nota
+                    <input name="numero" required />
+                  </label>
+                  <label>
+                    Data da nota
+                    <input name="data" type="date" defaultValue={hojeManaus()} max={hojeManaus()} required />
+                  </label>
+                  <label>
+                    Arquivo da nota (PDF ou foto)
+                    <input name="arquivo" type="file" accept="application/pdf,image/*" />
+                  </label>
+                </Formulario>
+              )}
+              {m.cobranca.anexos.map((a) => (
+                <div key={a.id}>
+                  <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener">
+                    {a.nomeOriginal}
+                  </a>
+                </div>
+              ))}
+            </li>
+            <li className={m.cobranca.recebidoEm ? "feito" : ""}>
+              <strong>3. Registrar o valor recebido</strong>
+              {m.cobranca.recebidoEm ? (
+                <>
+                  <span className="suave">
+                    {" "}
+                    — <Valor centavos={m.cobranca.valorRecebido} /> em {dataCurta(m.cobranca.recebidoEm)}
+                    {m.cobranca.valorRecebido != null && m.cobranca.valorRecebido < m.total && (
+                      <> (diferença de {formatarCentavos(m.total - m.cobranca.valorRecebido)})</>
+                    )}
+                  </span>
+                  <Formulario acao={desfazerReceber} botao="Corrigir" variante="linha" estiloBotao="secundario" confirmar="Desfazer o recebimento para registrar de novo?">
+                    {ids}
+                  </Formulario>
+                </>
+              ) : m.cobranca.notaData ? (
+                <Formulario acao={receber} botao="Registrar recebimento">
+                  {ids}
+                  <CampoDinheiro nome="valor" rotulo="Valor que entrou na conta (R$)" valor={m.total} />
+                  <label>
+                    Data
+                    <input name="data" type="date" defaultValue={hojeManaus()} max={hojeManaus()} required />
+                  </label>
+                </Formulario>
+              ) : (
+                <span className="suave"> — depois da nota.</span>
+              )}
+            </li>
+          </ol>
+        </section>
+      )}
 
       {aberta && m.ultrapassaLimite && (
         <p className="aviso aviso-erro">
