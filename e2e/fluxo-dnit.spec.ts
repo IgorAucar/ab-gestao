@@ -171,20 +171,20 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(telhas.getByText("Em contas a pagar")).toBeVisible();
 
     await page.goto(urlContrato);
-    await page.getByRole("link", { name: "Contas a pagar" }).click();
+    await page.getByRole("link", { name: "Contas a pagar", exact: true }).click();
     const conta = page.locator("li.conta", { hasText: "Telhas fibrocimento" });
     await expect(conta).toContainText("R$ 3.000,00");
     await conta.locator("summary", { hasText: "Marcar como paga" }).click();
     await conta.getByLabel("Valor pago (R$)").fill("3.200,00");
     await conta.getByRole("button", { name: "Confirmar pagamento" }).click();
 
-    await page.getByRole("link", { name: "Pagas" }).click();
+    await page.getByRole("link", { name: "Pagas", exact: true }).click();
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("R$ 3.200,00");
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("Paga");
   });
 
   await test.step("Etapa 2: Neto cadastra o pagamento fixo do Bruno (5º dia útil)", async () => {
-    await page.getByRole("link", { name: "Equipe" }).click();
+    await page.getByRole("link", { name: "Equipe", exact: true }).click();
     const novo = page.locator("details", { has: page.locator("summary", { hasText: "Novo pagamento fixo" }) });
     await novo.getByLabel("Quem recebe").fill("Bruno");
     await novo.getByLabel(/^Usuário do sistema/).selectOption({ label: "Bruno" });
