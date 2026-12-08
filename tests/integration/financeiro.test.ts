@@ -102,6 +102,12 @@ describe.skipIf(!temBanco)("financeiro (integração)", () => {
       expect(ficha.custos.find((c) => c.id === telhas.id)?.temConta).toBe(true);
       expect(ficha.contas).toHaveLength(1);
 
+      // Pagou R$ 3.250 no fim: o custo real passa a ser o valor pago.
+      await pagarDespesa(neto, conta.id, { pagoEm: HOJE, valorPagoCentavos: 325000 });
+      ficha = await obterServico(neto, servicoId);
+      expect(ficha.totais).toMatchObject({ custoReal: 325000, lucro: 425000 });
+      await desfazerPagamento(neto, conta.id);
+
       // Bruno continua sem ver contas, custo real e lucro.
       const doBruno = await obterServico(bruno, servicoId);
       expect(doBruno.contas).toEqual([]);

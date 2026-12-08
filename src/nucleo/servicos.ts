@@ -479,7 +479,8 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
     return {
       id: d.id,
       descricao: d.descricao,
-      valor: decimalParaCentavos(d.valor),
+      // Conta paga vale pelo que foi pago; em aberto, pelo valor previsto.
+      valor: pagoEm && d.valorPago ? decimalParaCentavos(d.valorPago) : decimalParaCentavos(d.valor),
       vencimento,
       pagoEm,
       situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),

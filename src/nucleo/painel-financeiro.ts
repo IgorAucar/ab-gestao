@@ -108,7 +108,7 @@ export async function obterPainelFinanceiro(ator: Ator, contratoId: string, chav
       where: { contratoId, status: { not: "CANCELADO" }, valorFinal: { not: null } },
       include: {
         itens: { where: { ativo: true, aprovado: true }, select: { id: true, valor: true } },
-        despesas: { select: { valor: true, itemCustoId: true } },
+        despesas: { select: { valor: true, valorPago: true, pagoEm: true, itemCustoId: true } },
       },
     }),
     prisma.servico.count({ where: { contratoId, status: "ORCADO" } }),
@@ -129,7 +129,11 @@ export async function obterPainelFinanceiro(ator: Ator, contratoId: string, chav
   const lucroPorServico = new Map<string, ServicoLucro>();
   for (const s of servicos) {
     const custo = custoDoServico({
-      contasLigadas: s.despesas.map((d) => ({ valor: decimalParaCentavos(d.valor), itemCustoId: d.itemCustoId })),
+      // Conta paga vale pelo que foi pago; em aberto, pelo valor previsto.
+      contasLigadas: s.despesas.map((d) => ({
+        valor: d.pagoEm && d.valorPago ? decimalParaCentavos(d.valorPago) : decimalParaCentavos(d.valor),
+        itemCustoId: d.itemCustoId,
+      })),
       custosAprovados: s.itens.map((i) => ({ id: i.id, valor: decimalParaCentavos(i.valor) })),
     });
     const valorFinal = centavosOuNulo(s.valorFinal) ?? 0;
