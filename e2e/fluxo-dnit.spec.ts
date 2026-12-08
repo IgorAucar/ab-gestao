@@ -24,6 +24,13 @@ async function sair(page: Page) {
   await expect(page).toHaveURL(/\/login/);
 }
 
+function mesPassadoManaus(): string {
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Manaus" });
+  const [ano, mes] = hoje.split("-").map(Number);
+  const total = ano * 12 + (mes - 1) - 1;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
 const cabecalho = (page: Page) => page.locator(".cabecalho-servico");
 const passo = (page: Page) => page.locator("section.passo");
 
@@ -155,5 +162,48 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.goto(urlContrato);
     await expect(page.locator(".numero-destaque")).toContainText("R$ 820.000,00");
     await expect(page.locator(".numero", { hasText: "Já cobrado" })).toContainText("R$ 80.000,00");
+  });
+
+  await test.step("Etapa 2: Neto gera a conta do custo e paga com o valor real", async () => {
+    await page.goto(urlServico);
+    const telhas = page.locator(".lista-custos li", { hasText: "Telhas fibrocimento" });
+    await telhas.getByRole("button", { name: "Gerar conta a pagar" }).click();
+    await expect(telhas.getByText("Em contas a pagar")).toBeVisible();
+
+    await page.goto(urlContrato);
+    await page.getByRole("link", { name: "Contas a pagar" }).click();
+    const conta = page.locator("li.conta", { hasText: "Telhas fibrocimento" });
+    await expect(conta).toContainText("R$ 3.000,00");
+    await conta.locator("summary", { hasText: "Marcar como paga" }).click();
+    await conta.getByLabel("Valor pago (R$)").fill("3.200,00");
+    await conta.getByRole("button", { name: "Confirmar pagamento" }).click();
+
+    await page.getByRole("link", { name: "Pagas" }).click();
+    await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("R$ 3.200,00");
+    await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("Paga");
+  });
+
+  await test.step("Etapa 2: Neto cadastra o pagamento fixo do Bruno (5º dia útil)", async () => {
+    await page.getByRole("link", { name: "Equipe" }).click();
+    const novo = page.locator("details", { has: page.locator("summary", { hasText: "Novo pagamento fixo" }) });
+    await novo.getByLabel("Quem recebe").fill("Bruno");
+    await novo.getByLabel(/^Usuário do sistema/).selectOption({ label: "Bruno" });
+    await novo.getByLabel("Quando").selectOption("QUINTO_DIA_UTIL");
+    await novo.getByLabel("Valor (R$)").fill("1.500,00");
+    await novo.getByLabel("A partir de").fill(mesPassadoManaus());
+    await novo.getByRole("button", { name: "Criar pagamento fixo" }).click();
+    const bruno = page.locator(".lista-custos li", { hasText: "Bruno" });
+    await expect(bruno).toContainText("5º dia útil");
+    await expect(bruno).toContainText("Atrasada"); // o do mês passado ainda não foi pago
+    await sair(page);
+  });
+
+  await test.step("Etapa 2: Bruno vê o aviso do próprio pagamento, sem ver as contas do contrato", async () => {
+    await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
+    await expect(page.locator(".topo-lembretes .contador")).toBeVisible();
+    await page.getByRole("link", { name: /Lembretes/ }).click();
+    await expect(page.getByText(/Bruno – 5º dia útil/).first()).toBeVisible();
+    await expect(page.getByText("Telhas fibrocimento")).toHaveCount(0);
+    await sair(page);
   });
 });

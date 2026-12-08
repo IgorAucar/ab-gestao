@@ -593,3 +593,96 @@ details.cartao summary {
     width: auto;
   }
 }
+
+/* ---------- etapa 2: contas, equipe, lembretes ---------- */
+.abas-contrato {
+  margin: 0.25rem 0 1rem;
+  border-bottom: 1px solid #dbeafe;
+  padding-bottom: 0.5rem;
+}
+
+.abas-pequenas .aba {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.6rem;
+}
+
+.lista-contas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.conta {
+  padding: 0.75rem 0 0.75rem 0.75rem;
+  border-left: 4px solid var(--andamento);
+  margin-bottom: 0.5rem;
+}
+
+.conta-pago {
+  border-left-color: var(--pago);
+}
+
+.conta-vencendo {
+  border-left-color: var(--vencendo);
+}
+
+.conta-atrasado {
+  border-left-color: var(--atrasado);
+  background: #fef2f2;
+}
+
+.conta-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.link-anexo {
+  font-size: 0.85rem;
+}
+
+.topo-lembretes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--vencendo);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.contador-alerta {
+  background: var(--atrasado);
+}
+
+.lembrete {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .topo-nav {
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .conta-linha,
+  .lembrete {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .conta-linha .direita {
+    text-align: left !important;
+  }
+}

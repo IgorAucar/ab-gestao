@@ -4,6 +4,8 @@ import { CampoDinheiro, Etiqueta, EtiquetaStatus, Numero, Valor } from "@/compon
 import { nomeReferencia } from "@/dominio/medicao";
 import { pode } from "@/dominio/permissoes";
 import { podeNoStatus } from "@/dominio/servico";
+import { somarDias } from "@/dominio/calendario";
+import { COR_SITUACAO, NOMES_SITUACAO } from "@/dominio/financeiro";
 import { formatarData, formatarDataHora, hojeManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
@@ -23,6 +25,7 @@ import {
   removerItem,
   salvarDados,
 } from "../actions";
+import { gerarConta } from "../../contas/actions";
 
 const ACEITA = "image/*,application/pdf,.doc,.docx,.xls,.xlsx";
 
@@ -190,6 +193,7 @@ export default async function FichaServico({
         <Numero titulo="Orçamento inicial" centavos={s.valorOrcado ?? 0} />
         <Numero titulo="Custos aprovados" centavos={s.totais.custosAprovados} />
         {s.totais.custosPendentes > 0 && <Numero titulo="Custos a aprovar" centavos={s.totais.custosPendentes} alerta />}
+        {ehAdmin && s.totais.custoReal > 0 && <Numero titulo="Gasto em contas a pagar" centavos={s.totais.custoReal} />}
         {ehAdmin && s.valorFinal != null && <Numero titulo="Valor final" centavos={s.valorFinal} destaque />}
         {ehAdmin && s.totais.lucro != null && (
           <Numero titulo="Lucro" centavos={s.totais.lucro} alerta={s.totais.lucro < 0} />
@@ -233,6 +237,16 @@ export default async function FichaServico({
                     <Etiqueta cor="pago">Aprovado</Etiqueta>
                   ) : (
                     <Etiqueta cor="vencendo">{c.substituiId ? "Mudança aguardando aprovação" : "Aguardando aprovação"}</Etiqueta>
+                  )}
+                  {c.temConta && <Etiqueta cor="andamento">Em contas a pagar</Etiqueta>}
+                  {ehAdmin && c.aprovado && !c.temConta && (
+                    <Formulario acao={gerarConta} botao="Gerar conta a pagar" variante="linha" estiloBotao="secundario">
+                      {sid}
+                      <input type="hidden" name="itemId" value={c.id} />
+                      <label>
+                        vence em <input name="vencimento" type="date" defaultValue={somarDias(hojeManaus(), 7)} required />
+                      </label>
+                    </Formulario>
                   )}
                   {!c.aprovado && pode(ator.papel, "servicos.aprovar") && podeNoStatus(s.status, "custos") && (
                     <Formulario acao={aprovarItem} botao="Aprovar" variante="linha">
@@ -295,6 +309,40 @@ export default async function FichaServico({
           </details>
         )}
       </section>
+
+      {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
+      {ehAdmin && (
+        <section className="cartao">
+          <h2>Contas a pagar deste serviço</h2>
+          {s.contas.length === 0 ? (
+            <p className="suave">
+              Nenhuma conta ligada. Use "Gerar conta a pagar" num custo aprovado ou ligue uma conta a este serviço em{" "}
+              <Link href={`/contratos/${s.contrato.id}/contas`}>Contas a pagar</Link>.
+            </p>
+          ) : (
+            <table className="tabela">
+              <tbody>
+                {s.contas.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.descricao}</td>
+                    <td>{formatarData(new Date(`${c.vencimento}T00:00:00Z`), true)}</td>
+                    <td className="direita">
+                      <Valor centavos={c.valor} />
+                    </td>
+                    <td className="direita">
+                      <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="suave">
+            O lucro usa o valor das contas ligadas; custos aprovados que ainda não viraram conta entram como estimativa
+            (<Valor centavos={s.totais.custoEstimado} />).
+          </p>
+        </section>
+      )}
 
       {/* ---------- anexos ---------- */}
       <section className="cartao">

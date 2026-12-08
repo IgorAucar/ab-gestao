@@ -1,19 +1,37 @@
 import Link from "next/link";
+import { ListaLembretes } from "@/componentes/ListaLembretes";
 import { Etiqueta, Numero } from "@/componentes/ui";
 import { pode } from "@/dominio/permissoes";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { listarContratos } from "@/nucleo/contratos";
+import { lembretes } from "@/nucleo/lembretes";
 import { pendencias } from "@/nucleo/painel";
 
 export default async function Inicio() {
   const usuario = await exigirUsuario();
 
+  const avisos = await lembretes(usuario);
+  const ehFinanceiro = pode(usuario.papel, "financeiro.gerenciar");
+  const blocoLembretes = (avisos.length > 0 || ehFinanceiro || pode(usuario.papel, "equipe.ver")) && (
+    <section className="cartao">
+      <h2>Lembretes de vencimento</h2>
+      <ListaLembretes grupos={avisos} comLinks={ehFinanceiro} />
+    </section>
+  );
+
   if (!pode(usuario.papel, "contratos.ver")) {
     return (
-      <section className="cartao">
+      <>
         <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
-        <p className="suave">Seu acesso aos pagamentos da equipe chega na etapa financeira do sistema.</p>
-      </section>
+        {blocoLembretes || <p className="suave">Nenhum aviso para você agora.</p>}
+        {pode(usuario.papel, "equipe.ver") && (
+          <p>
+            <Link href="/equipe" className="botao botao-secundario">
+              Ver pagamentos da equipe
+            </Link>
+          </p>
+        )}
+      </>
     );
   }
 
@@ -23,6 +41,8 @@ export default async function Inicio() {
   return (
     <>
       <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
+
+      {blocoLembretes}
 
       <section className="cartao">
         <h2>Precisa de atenção</h2>

@@ -11,6 +11,7 @@ import { obterContrato } from "@/nucleo/contratos";
 import { listarMedicoes } from "@/nucleo/medicoes";
 import { listarServicos } from "@/nucleo/servicos";
 import { novaMedicao } from "../../medicoes/actions";
+import { AbasContrato } from "./AbasContrato";
 
 const FILTROS: { chave: string; nome: string; status?: StatusServico[] }[] = [
   { chave: "andamento", nome: "Em andamento", status: ["REGISTRADO", "ORCADO", "APROVADO", "AUTORIZADO"] },
@@ -65,6 +66,8 @@ export default async function Contrato({
         {contrato.prazoMeses} meses
         {contrato.dataInicio ? ` · início em ${formatarData(contrato.dataInicio, true)}` : ""}
       </p>
+
+      <AbasContrato id={id} papel={ator.papel} atual="servicos" />
 
       {contrato.financeiro && (
         <section className="numeros">
