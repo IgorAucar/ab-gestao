@@ -50,6 +50,12 @@ npm run test:e2e                  # usa o DATABASE_URL do ambiente: aponte para 
 O GitHub Actions roda tudo a cada push: migrações, build, tipos, testes
 unitários e de integração com PostgreSQL e o teste de ponta a ponta.
 
+## Capturas das telas
+
+A cada push, o teste de ponta a ponta salva capturas do painel financeiro,
+contas a pagar, equipe e medição. Elas ficam no GitHub em **Actions → (rodada)
+→ Artifacts → telas**.
+
 ## Anexos
 
 Fotos, cotações e PDFs ficam na pasta `UPLOAD_DIR` (padrão `uploads/`, fora

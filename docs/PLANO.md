@@ -45,15 +45,34 @@ Bruno e Carol veem orçamento e custos. RH ainda não acessa serviços.
 Fica para depois (anotado): limite de tentativas de login; armazenamento
 externo de anexos se a hospedagem não tiver disco permanente.
 
-## Etapa 2 — Financeiro
+## Etapa 2 — Financeiro ✅ (branch `etapa-2`)
 
-- Contas a pagar (boletos, lojas, terceirizados, equipe, gasolina, alimentação), com comprovante.
-- Despesa ligada a serviço → custo e lucro por serviço.
-- Pagamentos fixos da equipe gerados todo mês: Bruno (5º dia útil e dia 20),
-  Carol e Josy (5º dia útil); feriados do Amazonas e de Manaus; ajuste por mês.
-- Lembretes no sistema 7 dias e 1 dia antes; param quando paga.
-- Nota fiscal recebida (emitida fora do sistema), recebimentos, cobranças esperando nota.
-- Painel do contrato: entrou, falta receber, gasto.
+Cobre os passos 6 a 8 do caminho do serviço (nota, recebimento, pagamentos).
+
+- **2.1 Contas a pagar** (só ADMIN): lista única com as categorias da proposta
+  (lojas/material, mão de obra, terceirizados, equipe, gasolina, alimentação,
+  boletos), vencimento, pagamento com data, valor pago e comprovante, boleto
+  anexado. Conta pode ser ligada a um serviço e ao custo aprovado que paga
+  ("Gerar conta a pagar" na ficha). Custo do serviço = contas ligadas (pelo
+  valor pago, se paga) + custos aprovados que ainda não viraram conta.
+- **Lembretes no sistema:** 7 dias antes, 1 dia antes, no dia e atrasadas;
+  param quando a conta é paga. ADMIN vê tudo; RH vê a equipe; cada pessoa vê
+  o próprio pagamento. Contador no topo (vermelho se houver atrasada).
+- **2.2 Pagamentos da equipe:** pagamento fixo por pessoa e regra; a conta de
+  cada mês é criada sozinha. 5º dia útil pela CLT (sábado conta; se cair no
+  sábado, paga na sexta); dia 20 vai para o próximo dia útil. Feriados
+  nacionais, do Amazonas (5/9) e de Manaus (24/10, 8/12, Corpus Christi);
+  Carnaval tratado como dia sem banco. Ajuste só de um mês; mudança de valor
+  vale daqui para frente.
+- **2.3 Nota e recebimento:** depois de fechar a medição — enviar valor à
+  empresa da nota → guardar a nota → registrar o valor recebido (com retenção).
+- **Painel financeiro** por período, com destaque para o **lucro no caixa**
+  (recebido − pago), lucro previsto, a receber por etapa, gastos por tipo,
+  gráfico mês a mês, serviços com mais lucro e com prejuízo, alertas, e
+  **Exportar PDF**.
+
+A confirmar com o cliente: regra do 5º dia útil (contando o sábado, como na
+CLT) e se o Carnaval deve contar como dia sem pagamento.
 
 ## Etapa 3 — WhatsApp
 

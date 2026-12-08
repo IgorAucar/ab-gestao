@@ -183,6 +183,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("link", { name: "Pagas", exact: true }).click();
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("R$ 3.200,00");
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("Paga");
+    await page.screenshot({ path: "test-results/telas/contas-a-pagar.png", fullPage: true });
   });
 
   await test.step("Etapa 2: Neto registra envio, nota e recebimento da medição", async () => {
@@ -196,6 +197,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await cobranca.getByLabel("Valor que entrou na conta (R$)").fill("80.000,00");
     await cobranca.getByRole("button", { name: "Registrar recebimento" }).click();
     await expect(cobranca.getByRole("heading")).toContainText("Recebida");
+    await page.screenshot({ path: "test-results/telas/medicao-recebida.png", fullPage: true });
   });
 
   await test.step("Etapa 2: painel mostra o lucro no caixa e exporta o PDF", async () => {
@@ -205,6 +207,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     // Recebido R$ 80.000 − pago R$ 3.200 (telhas) = R$ 76.800
     await expect(page.locator(".destaque-lucro")).toContainText("R$ 76.800,00");
     await expect(page.locator(".grafico svg")).toBeVisible();
+    await page.screenshot({ path: "test-results/telas/painel-financeiro.png", fullPage: true });
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -228,6 +231,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     const bruno = page.locator(".lista-custos li", { hasText: "Bruno" });
     await expect(bruno).toContainText("5º dia útil");
     await expect(bruno).toContainText("Atrasada"); // o do mês passado ainda não foi pago
+    await page.screenshot({ path: "test-results/telas/equipe.png", fullPage: true });
     await sair(page);
   });
 

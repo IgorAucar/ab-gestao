@@ -78,6 +78,15 @@ jobs:
           UPLOAD_DIR: /tmp/ab-uploads
         run: npx playwright test
 
+      - name: Guardar capturas das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas
+          path: test-results/telas/
+          retention-days: 30
+          if-no-files-found: ignore
+
       - name: Guardar evidências do teste de telas (se falhar)
         if: failure()
         uses: actions/upload-artifact@v4
