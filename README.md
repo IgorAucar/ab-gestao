@@ -8,6 +8,11 @@ O plano completo das etapas está em [`docs/PLANO.md`](docs/PLANO.md).
 - Node.js 20.9 ou mais novo (recomendado 22)
 - Docker Desktop (para o PostgreSQL local) — ou um PostgreSQL 16 instalado
 
+## Publicar (produção)
+
+Pacote completo em Docker (aplicação, banco, HTTPS e backup): veja
+[`docs/PUBLICAR.md`](docs/PUBLICAR.md).
+
 ## Rodando na sua máquina
 
 ```bash

@@ -89,6 +89,13 @@ CLT) e se o Carnaval deve contar como dia sem pagamento.
   chamando `/api/tarefas/avisos-whatsapp` com a chave `TAREFAS_CHAVE`.
 - Passo a passo para ligar a conta: [`docs/WHATSAPP.md`](WHATSAPP.md).
 
+## Publicação ✅ (pacote pronto)
+
+- Imagem Docker + `compose.producao.yml`: banco, migrações automáticas,
+  aplicação, HTTPS automático (Caddy) e backup diário (14 dias).
+- O CI sobe esse pacote a cada push e confere o HTTPS e o backup.
+- Passo a passo: [`docs/PUBLICAR.md`](PUBLICAR.md). Falta escolher o servidor.
+
 ## Pendências do cliente
 
 - Logotipo da AB.

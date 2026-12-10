@@ -10,6 +10,7 @@ out/
 .env
 .env.*
 !.env.example
+!.env.producao.example
 
 # logs e sistema
 npm-debug.log*
@@ -22,3 +23,6 @@ uploads/
 # playwright
 test-results/
 playwright-report/
+
+# produção
+backups/

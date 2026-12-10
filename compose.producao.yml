@@ -1,0 +1,80 @@
+# Produção numa VPS:  docker compose -f compose.producao.yml --env-file .env.producao up -d --build
+# Serviços: banco, migrações, aplicação, HTTPS automático (Caddy) e backup diário.
+name: ab-gestao
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env.producao}
+      POSTGRES_DB: ab_gestao
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ab -d ab_gestao"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: migrator }
+    environment:
+      DATABASE_URL: postgresql://ab:${POSTGRES_PASSWORD}@db:5432/ab_gestao?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://ab:${POSTGRES_PASSWORD}@db:5432/ab_gestao?schema=public
+      AGENDADOR_INTERNO: "true"
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_MODELO: ${WHATSAPP_MODELO:-lembrete_vencimento}
+      WHATSAPP_IDIOMA: ${WHATSAPP_IDIOMA:-pt_BR}
+      WHATSAPP_API_VERSAO: ${WHATSAPP_API_VERSAO:-v25.0}
+      TZ: America/Manaus
+    volumes:
+      - anexos:/app/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env.producao}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+  # Backup diário do banco e dos anexos, guardando os últimos 14 dias.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Manaus
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - anexos:/anexos:ro
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  banco:
+  anexos:
+  caddy_dados:
+  caddy_config:

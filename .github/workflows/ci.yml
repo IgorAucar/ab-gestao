@@ -94,3 +94,37 @@ jobs:
           name: playwright
           path: test-results/
           retention-days: 7
+
+  # Sobe o pacote de produção inteiro (imagem Docker, banco, migrações,
+  # HTTPS e backup) e confere se o sistema responde pelo endereço com HTTPS.
+  producao:
+    runs-on: ubuntu-latest
+    needs: testes
+    env:
+      POSTGRES_PASSWORD: senha-do-ci
+      DOMINIO: localhost
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Montar e subir como em produção
+        run: docker compose -f compose.producao.yml up -d --build --wait --wait-timeout 300
+
+      - name: Sistema responde por HTTPS
+        run: |
+          curl -skf https://localhost/api/health | tee /dev/stderr | grep -q '"banco":"ok"'
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/configuracao-inicial)" = "200"
+
+      - name: Backup foi feito
+        run: |
+          sleep 5
+          ls -la backups/
+          ls backups/ | grep -q '^banco_.*\.dump$'
+          ls backups/ | grep -q '^anexos_.*\.tar\.gz$'
+
+      - name: Registros (se falhar)
+        if: failure()
+        run: docker compose -f compose.producao.yml logs --tail=100
+
+      - name: Desligar
+        if: always()
+        run: docker compose -f compose.producao.yml down -v
