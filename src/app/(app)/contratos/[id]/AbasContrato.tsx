@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { pode, type Papel } from "@/dominio/permissoes";
 
-// Navegação dentro do contrato. Financeiro e painel só para o ADMIN.
+// Navegação dentro do contrato. Contas e painel só para o ADMIN.
 export function AbasContrato({ id, papel, atual }: { id: string; papel: Papel; atual: "servicos" | "contas" | "painel" }) {
   if (!pode(papel, "financeiro.gerenciar")) return null;
   const abas = [
@@ -10,9 +10,9 @@ export function AbasContrato({ id, papel, atual }: { id: string; papel: Papel; a
     { chave: "painel", nome: "Painel financeiro", href: `/contratos/${id}/painel` },
   ] as const;
   return (
-    <nav className="abas abas-contrato">
+    <nav className="abas" aria-label="Partes do contrato">
       {abas.map((a) => (
-        <Link key={a.chave} href={a.href} className={a.chave === atual ? "aba ativa" : "aba"}>
+        <Link key={a.chave} href={a.href} aria-current={a.chave === atual ? "page" : undefined}>
           {a.nome}
         </Link>
       ))}

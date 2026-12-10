@@ -36,14 +36,16 @@ export function CamposConta({
         Para quem
         <input name="favorecido" defaultValue={conta?.favorecido ?? ""} placeholder="Loja, prestador, pessoa" />
       </label>
-      <CampoDinheiro nome="valor" rotulo="Valor (R$)" valor={conta?.valor} />
-      <label>
-        Vencimento
-        <input name="vencimento" type="date" defaultValue={conta?.vencimento ?? vencimentoPadrao} required />
-      </label>
+      <div className="campos-2">
+        <CampoDinheiro nome="valor" rotulo="Valor (R$)" valor={conta?.valor} />
+        <label>
+          Vencimento
+          <input name="vencimento" type="date" defaultValue={conta?.vencimento ?? vencimentoPadrao} required />
+        </label>
+      </div>
       {!daEquipe && (
         <label>
-          Serviço (opcional — para saber quanto cada serviço custou)
+          Serviço (opcional)
           <select name="servicoId" defaultValue={conta?.servico?.id ?? ""}>
             <option value="">— Despesa geral do contrato —</option>
             {servicos.map((s) => (
@@ -52,11 +54,12 @@ export function CamposConta({
               </option>
             ))}
           </select>
+          <span className="dica">Ligar a conta a um serviço mostra quanto cada serviço custou.</span>
         </label>
       )}
       {conta?.itemCustoId && <input type="hidden" name="itemCustoId" value={conta.itemCustoId} />}
       <label>
-        Observação
+        Observação (opcional)
         <input name="observacao" defaultValue={conta?.observacao ?? ""} />
       </label>
     </>
