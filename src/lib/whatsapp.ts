@@ -1,0 +1,98 @@
+// Envio pela API oficial do WhatsApp (Cloud API da Meta).
+// Sem as variáveis de ambiente configuradas, funciona em MODO DE TESTE: não
+// envia nada, só registra o aviso como "simulado" para conferir na tela.
+
+export type Envio = { para: string; parametros: string[] };
+
+export type ResultadoEnvio =
+  | { ok: true; simulado: boolean; mensagemId: string | null }
+  | { ok: false; erro: string };
+
+export interface CanalWhatsapp {
+  readonly simulado: boolean;
+  enviar(envio: Envio): Promise<ResultadoEnvio>;
+}
+
+export type ConfiguracaoWhatsapp = {
+  configurado: boolean;
+  phoneNumberId: string | null;
+  modelo: string;
+  idioma: string;
+  versao: string;
+  faltando: string[];
+};
+
+export function configuracaoWhatsapp(env: Record<string, string | undefined> = process.env): ConfiguracaoWhatsapp {
+  const token = env.WHATSAPP_TOKEN?.trim();
+  const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID?.trim() || null;
+  const faltando = [!token && "WHATSAPP_TOKEN", !phoneNumberId && "WHATSAPP_PHONE_NUMBER_ID"].filter(
+    (x): x is string => Boolean(x),
+  );
+  return {
+    configurado: faltando.length === 0,
+    phoneNumberId,
+    modelo: env.WHATSAPP_MODELO?.trim() || "lembrete_vencimento",
+    idioma: env.WHATSAPP_IDIOMA?.trim() || "pt_BR",
+    versao: env.WHATSAPP_API_VERSAO?.trim() || "v25.0",
+    faltando,
+  };
+}
+
+/** Corpo da requisição de mensagem com modelo (template). */
+export function corpoMensagem(envio: Envio, modelo: string, idioma: string) {
+  return {
+    messaging_product: "whatsapp",
+    to: envio.para,
+    type: "template",
+    template: {
+      name: modelo,
+      language: { code: idioma },
+      components: [{ type: "body", parameters: envio.parametros.map((text) => ({ type: "text", text })) }],
+    },
+  };
+}
+
+export function canalCloudApi(
+  env: Record<string, string | undefined> = process.env,
+  fetchFn: typeof fetch = fetch,
+): CanalWhatsapp {
+  const cfg = configuracaoWhatsapp(env);
+  const token = env.WHATSAPP_TOKEN?.trim() ?? "";
+  return {
+    simulado: false,
+    async enviar(envio) {
+      const url = `https://graph.facebook.com/${cfg.versao}/${cfg.phoneNumberId}/messages`;
+      try {
+        const resposta = await fetchFn(url, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(corpoMensagem(envio, cfg.modelo, cfg.idioma)),
+          signal: AbortSignal.timeout(15_000),
+        });
+        const json = (await resposta.json().catch(() => ({}))) as {
+          messages?: { id?: string }[];
+          error?: { message?: string; code?: number };
+        };
+        if (!resposta.ok || json.error) {
+          const codigo = json.error?.code ? ` (código ${json.error.code})` : "";
+          return { ok: false, erro: `${json.error?.message ?? `HTTP ${resposta.status}`}${codigo}`.slice(0, 500) };
+        }
+        return { ok: true, simulado: false, mensagemId: json.messages?.[0]?.id ?? null };
+      } catch (erro) {
+        return { ok: false, erro: `Falha de conexão com o WhatsApp: ${erro instanceof Error ? erro.message : String(erro)}`.slice(0, 500) };
+      }
+    },
+  };
+}
+
+export const canalSimulado: CanalWhatsapp = {
+  simulado: true,
+  async enviar() {
+    return { ok: true, simulado: true, mensagemId: null };
+  },
+};
+
+/** Canal real se configurado; senão, modo de teste. */
+export function canalPadrao(): CanalWhatsapp {
+  return configuracaoWhatsapp().configurado ? canalCloudApi() : canalSimulado;
+}

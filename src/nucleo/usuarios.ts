@@ -4,6 +4,7 @@ import { exigir, type Ator, type Papel } from "@/dominio/permissoes";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { gerarHashSenha, validarForcaSenha } from "@/lib/senha";
+import { normalizarTelefone } from "@/dominio/whatsapp";
 import { normalizarEmail } from "./auth";
 
 const PAPEIS: Papel[] = ["ADMIN", "OPERACIONAL", "ORCAMENTO", "RH"];
@@ -14,8 +15,15 @@ const camposPublicos = {
   email: true,
   papel: true,
   ativo: true,
+  whatsapp: true,
+  avisosWhatsapp: true,
   criadoEm: true,
 } satisfies Prisma.UsuarioSelect;
+
+/** Campo vazio = sem WhatsApp. */
+function lerWhatsapp(texto: string | undefined): string | null {
+  return texto?.trim() ? normalizarTelefone(texto) : null;
+}
 
 export async function listarUsuarios(ator: Ator) {
   exigir(ator, "usuarios.gerenciar");
@@ -24,7 +32,7 @@ export async function listarUsuarios(ator: Ator) {
 
 export async function criarUsuario(
   ator: Ator,
-  dados: { nome: string; email: string; papel: string; senha: string },
+  dados: { nome: string; email: string; papel: string; senha: string; whatsapp?: string; avisosWhatsapp?: boolean },
 ) {
   exigir(ator, "usuarios.gerenciar");
   const nome = dados.nome.trim();
@@ -37,7 +45,14 @@ export async function criarUsuario(
 
   try {
     return await prisma.usuario.create({
-      data: { nome, email, papel: dados.papel as Papel, senhaHash: await gerarHashSenha(dados.senha) },
+      data: {
+        nome,
+        email,
+        papel: dados.papel as Papel,
+        senhaHash: await gerarHashSenha(dados.senha),
+        whatsapp: lerWhatsapp(dados.whatsapp),
+        avisosWhatsapp: Boolean(dados.avisosWhatsapp),
+      },
       select: camposPublicos,
     });
   } catch (erro) {
@@ -51,7 +66,7 @@ export async function criarUsuario(
 export async function alterarUsuario(
   ator: Ator,
   id: string,
-  dados: { papel?: string; ativo?: boolean; novaSenha?: string },
+  dados: { papel?: string; ativo?: boolean; novaSenha?: string; whatsapp?: string; avisosWhatsapp?: boolean },
 ) {
   exigir(ator, "usuarios.gerenciar");
   const alvo = await prisma.usuario.findUnique({ where: { id } });
@@ -67,6 +82,8 @@ export async function alterarUsuario(
   const data: Prisma.UsuarioUpdateInput = {};
   if (dados.papel !== undefined) data.papel = dados.papel as Papel;
   if (dados.ativo !== undefined) data.ativo = dados.ativo;
+  if (dados.whatsapp !== undefined) data.whatsapp = lerWhatsapp(dados.whatsapp);
+  if (dados.avisosWhatsapp !== undefined) data.avisosWhatsapp = dados.avisosWhatsapp;
   if (dados.novaSenha) {
     const erroSenha = validarForcaSenha(dados.novaSenha);
     if (erroSenha) throw new ErroRegra(erroSenha);

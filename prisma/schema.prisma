@@ -2,6 +2,7 @@
 // Etapa 0: fundação (usuários e contratos). Etapa 1.1: senha e sessões.
 // Etapa 1.2: serviços, custos, anexos, histórico e medição.
 // Etapa 2: contas a pagar, pagamentos da equipe, nota e recebimento.
+// Etapa 3: avisos de vencimento no WhatsApp.
 // Cada etapa seguinte adiciona seus modelos com uma nova migração.
 
 generator client {
@@ -22,14 +23,18 @@ enum Papel {
 }
 
 model Usuario {
-  id         String   @id @default(cuid())
-  nome       String
-  email      String   @unique
-  senhaHash  String
-  papel      Papel    @default(OPERACIONAL)
-  ativo      Boolean  @default(true)
-  criadoEm   DateTime @default(now())
-  alteradoEm DateTime @updatedAt
+  id             String   @id @default(cuid())
+  nome           String
+  email          String   @unique
+  senhaHash      String
+  /// Celular com WhatsApp, só dígitos com 55 (ex.: 5592991234567).
+  whatsapp       String?
+  /// Quer receber os avisos de vencimento no WhatsApp (hoje: só ADMIN recebe).
+  avisosWhatsapp Boolean  @default(false)
+  papel          Papel    @default(OPERACIONAL)
+  ativo          Boolean  @default(true)
+  criadoEm       DateTime @default(now())
+  alteradoEm     DateTime @updatedAt
 
   sessoes         Sessao[]
   servicosCriados Servico[]
@@ -37,6 +42,7 @@ model Usuario {
   historicos      HistoricoServico[]
   despesasCriadas Despesa[]
   pagamentosFixos PagamentoFixo[]
+  avisosRecebidos AvisoWhatsapp[]
 
   @@map("usuarios")
 }
@@ -275,7 +281,8 @@ model Despesa {
   criadoEm            DateTime         @default(now())
   alteradoEm          DateTime         @updatedAt
 
-  anexos Anexo[]
+  anexos         Anexo[]
+  avisosWhatsapp AvisoWhatsapp[]
 
   @@unique([pagamentoFixoId, competencia])
   @@index([contratoId, vencimento])
@@ -309,4 +316,38 @@ model PagamentoFixo {
 
   @@index([contratoId])
   @@map("pagamentos_fixos")
+}
+
+enum TipoAviso {
+  SETE_DIAS
+  UM_DIA
+}
+
+enum StatusAviso {
+  ENVIANDO
+  ENVIADO
+  /// Modo de teste: o WhatsApp ainda não está configurado.
+  SIMULADO
+  ERRO
+}
+
+/// Cada aviso de vencimento mandado no WhatsApp (um por conta, pessoa e tipo).
+model AvisoWhatsapp {
+  id         String      @id @default(cuid())
+  despesaId  String
+  despesa    Despesa     @relation(fields: [despesaId], references: [id], onDelete: Cascade)
+  usuarioId  String
+  usuario    Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo       TipoAviso
+  status     StatusAviso
+  telefone   String
+  tentativas Int         @default(1)
+  mensagemId String?
+  erro       String?
+  criadoEm   DateTime    @default(now())
+  alteradoEm DateTime    @updatedAt
+
+  @@unique([despesaId, usuarioId, tipo])
+  @@index([criadoEm])
+  @@map("avisos_whatsapp")
 }
