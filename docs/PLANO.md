@@ -109,6 +109,15 @@ Revisão de todo o sistema (regras, telas e coerência entre os dois):
   pede a nova em vez de só dar erro.
 - Aviso do Next sobre "workspace root" resolvido (`outputFileTracingRoot`).
 
+## Reformulação visual ✅ (branch `reformulacao-visual`)
+
+- Menu lateral fixo no computador (contratos, contas a pagar e painel sempre à mão) e menu "gaveta" no celular.
+- Menos caixas: números em linha, listas com marca de cor da situação, régua do contrato (cobrado → em montagem → saldo).
+- Painel na ordem de importância: lucro no caixa (com a conta recebido − pago), alertas, números de apoio, detalhes.
+- Ficha do serviço com as etapas do caminho e o "próximo passo" em destaque; valores e histórico ao lado.
+- Botões mostram "Salvando…" com indicador; listas vazias dizem o que fazer; telas de erro e "não encontrado".
+- Atenção: não usar `loading.tsx` — nesta versão do Next ele deixava formulários presos em "Salvando…".
+
 ## Publicação ✅ (pacote pronto)
 
 - Imagem Docker + `compose.producao.yml`: banco, migrações automáticas,

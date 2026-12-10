@@ -75,7 +75,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByLabel("Prazo (meses)").fill("20");
     await page.getByRole("button", { name: "Criar contrato" }).click();
     await expect(page).toHaveURL(/\/contratos\/(?!novo)[^/]+$/);
-    await expect(page.locator(".numero-destaque")).toContainText("R$ 900.000,00");
+    await expect(page.locator(".regua-saldo")).toContainText("R$ 900.000,00");
     urlContrato = page.url();
     await sair(page);
   });
@@ -83,7 +83,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
   await test.step("Bruno registra o serviço com foto e lança a cotação", async () => {
     await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
     await page.getByRole("link", { name: /DNIT/ }).first().click();
-    await expect(page.locator(".numero-destaque")).toHaveCount(0); // Bruno não vê saldo
+    await expect(page.locator(".regua-saldo")).toHaveCount(0); // Bruno não vê saldo
     await page.getByRole("link", { name: "Novo serviço" }).click();
     await page.getByLabel("O que é o serviço").fill("Troca de telhado");
     await page.getByLabel("Local", { exact: true }).fill("Posto PRF km 12");
@@ -131,7 +131,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await passo(page).getByLabel("Valor final a cobrar (R$)").fill("80.000,00");
     await passo(page).getByRole("button", { name: "Aprovar serviço" }).click();
     await expect(cabecalho(page)).toContainText("Aguardando autorização da fiscal");
-    await expect(page.locator(".numero", { hasText: "Lucro" })).toContainText("R$ 77.000,00");
+    await expect(page.locator("[data-valor=lucro]")).toContainText("R$ 77.000,00");
     await expect(page.locator(".lista-custos")).toContainText("Aprovado");
     await sair(page);
   });
@@ -155,15 +155,15 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("button", { name: "Incluir" }).click();
     const incluidos = page.locator("section", { has: page.getByRole("heading", { name: "Serviços nesta medição" }) });
     await expect(incluidos).toContainText("Troca de telhado");
-    await expect(page.locator(".numero", { hasText: "Saldo depois de fechar" })).toContainText("R$ 820.000,00");
+    await expect(page.locator(".indicador", { hasText: "Saldo depois de fechar" })).toContainText("R$ 820.000,00");
 
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Fechar medição" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Fechada");
 
     await page.goto(urlContrato);
-    await expect(page.locator(".numero-destaque")).toContainText("R$ 820.000,00");
-    await expect(page.locator(".numero", { hasText: "Já cobrado" })).toContainText("R$ 80.000,00");
+    await expect(page.locator(".regua-saldo")).toContainText("R$ 820.000,00");
+    await expect(page.locator(".regua-legenda div", { hasText: "Já cobrado" })).toContainText("R$ 80.000,00");
   });
 
   await test.step("Etapa 2: Neto gera a conta do custo e paga com o valor real", async () => {
@@ -173,7 +173,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(telhas.getByText("Em contas a pagar")).toBeVisible();
 
     await page.goto(urlContrato);
-    await page.getByRole("link", { name: "Contas a pagar", exact: true }).click();
+    await page.locator(".abas").getByRole("link", { name: "Contas a pagar", exact: true }).click();
     const conta = page.locator("li.conta", { hasText: "Telhas fibrocimento" });
     await expect(conta).toContainText("R$ 3.000,00");
     await conta.locator("summary", { hasText: "Marcar como paga" }).click();
@@ -202,10 +202,12 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Etapa 2: painel mostra o lucro no caixa e exporta o PDF", async () => {
     await page.goto(urlContrato);
-    await page.getByRole("link", { name: "Painel financeiro", exact: true }).click();
+    await page.locator(".abas").getByRole("link", { name: "Painel financeiro", exact: true }).click();
     await page.getByRole("link", { name: "Este mês", exact: true }).click();
+    // espera a troca de período terminar antes de conferir e exportar
+    await expect(page.getByRole("link", { name: "Este mês", exact: true })).toHaveAttribute("aria-current", "page");
     // Recebido R$ 80.000 − pago R$ 3.200 (telhas) = R$ 76.800
-    await expect(page.locator(".destaque-lucro")).toContainText("R$ 76.800,00");
+    await expect(page.locator(".lucro-caixa")).toContainText("R$ 76.800,00");
     await expect(page.locator(".grafico svg")).toBeVisible();
     await page.screenshot({ path: "test-results/telas/painel-financeiro.png", fullPage: true });
 
@@ -237,7 +239,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Etapa 2: Bruno vê o aviso do próprio pagamento, sem ver as contas do contrato", async () => {
     await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
-    await expect(page.locator(".topo-lembretes .contador")).toBeVisible();
+    await expect(page.locator(".lateral .contador")).toBeVisible();
     await page.getByRole("link", { name: /Lembretes/ }).click();
     await expect(page.getByText(/Bruno – 5º dia útil/).first()).toBeVisible();
     await expect(page.getByText("Telhas fibrocimento")).toHaveCount(0);
@@ -250,7 +252,8 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
   await test.step("Etapa 3: Neto cadastra o WhatsApp e testa os avisos (modo de teste)", async () => {
     await entrar(page, "neto@ab.com", SENHAS.neto, "Neto");
     await page.getByRole("link", { name: "Usuários", exact: true }).click();
-    const netoCartao = page.locator("section.cartao", { has: page.getByRole("heading", { name: /^Neto/ }) });
+    const netoCartao = page.locator("section.usuario", { has: page.getByRole("heading", { name: /^Neto/ }) });
+    await netoCartao.locator("summary", { hasText: "Alterar perfil" }).click();
     await netoCartao.getByLabel("WhatsApp (opcional)").fill("(92) 99123-4567");
     await netoCartao.getByLabel(/Receber avisos de vencimento/).check();
     await netoCartao.getByRole("button", { name: "Salvar" }).click();

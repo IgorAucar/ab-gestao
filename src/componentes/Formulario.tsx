@@ -14,13 +14,21 @@ type Props = {
   /** "linha": botão pequeno ao lado de um item (aprovar, retirar...). */
   variante?: "padrao" | "linha";
   estiloBotao?: "primario" | "secundario" | "perigo";
+  /** Texto do botão enquanto envia (padrão: "Salvando…"). */
+  enviando?: string;
 };
 
-function BotaoEnviar({ texto, estilo }: { texto: string; estilo: string }) {
+function BotaoEnviar({ texto, estilo, pequeno, enviando }: { texto: string; estilo: string; pequeno: boolean; enviando: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={`botao botao-${estilo}`} disabled={pending}>
-      {pending ? "Aguarde…" : texto}
+    <button
+      type="submit"
+      className={`botao botao-${estilo} ${pequeno ? "botao-pequeno" : ""}`}
+      disabled={pending}
+      aria-busy={pending}
+    >
+      {pending && <span className="girando" aria-hidden="true" />}
+      {pending ? enviando : texto}
     </button>
   );
 }
@@ -33,6 +41,7 @@ export function Formulario({
   limparAoSalvar,
   variante = "padrao",
   estiloBotao = "primario",
+  enviando = "Salvando…",
 }: Props) {
   const [estado, enviar] = useActionState(acao, null);
   const ref = useRef<HTMLFormElement>(null);
@@ -51,7 +60,7 @@ export function Formulario({
       }}
     >
       {children}
-      <BotaoEnviar texto={botao} estilo={estiloBotao} />
+      <BotaoEnviar texto={botao} estilo={estiloBotao} pequeno={variante === "linha"} enviando={enviando} />
       {estado?.erro && <p className="aviso aviso-erro" role="alert">{estado.erro}</p>}
       {estado?.ok && variante === "padrao" && <p className="aviso aviso-ok" role="status">{estado.ok}</p>}
     </form>
