@@ -21,6 +21,7 @@ import { ErroNaoEncontrado } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { financeiroDoContrato } from "./contratos";
 import { garantirPagamentosFixos } from "./equipe";
+import { STATUS_CUSTO_SOLTO } from "./painel";
 
 export type ServicoLucro = {
   id: string;
@@ -112,7 +113,7 @@ export async function obterPainelFinanceiro(ator: Ator, contratoId: string, chav
       },
     }),
     prisma.servico.count({ where: { contratoId, status: "ORCADO" } }),
-    prisma.itemCusto.count({ where: { ativo: true, aprovado: false, servico: { contratoId, status: { not: "CANCELADO" } } } }),
+    prisma.itemCusto.count({ where: { ativo: true, aprovado: false, servico: { contratoId, status: { in: STATUS_CUSTO_SOLTO } } } }),
   ]);
 
   // ---------- período ----------

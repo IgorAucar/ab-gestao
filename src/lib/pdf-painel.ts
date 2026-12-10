@@ -205,7 +205,7 @@ export async function gerarPdfPainel(p: PainelFinanceiro): Promise<Uint8Array> {
   f.valor("Cobrado no período", R(e.cobrado));
   f.valor("Recebido no período", R(e.recebido), { negrito: true });
   if (e.diferencaRecebimento > 0) f.valor("Diferença entre cobrado e recebido (retenções)", R(e.diferencaRecebimento));
-  f.valor("A receber (hoje)", R(e.aReceber));
+  f.valor("Total a receber", R(e.aReceber));
   f.valor(`   Valor a enviar para a nota (${e.aguardandoEnvio.qtd})`, R(e.aguardandoEnvio.valor));
   f.valor(`   Esperando a nota (${e.aguardandoNota.qtd})`, R(e.aguardandoNota.valor));
   f.valor(`   Esperando o pagamento (${e.aguardandoRecebimento.qtd})`, R(e.aguardandoRecebimento.valor));
@@ -213,8 +213,8 @@ export async function gerarPdfPainel(p: PainelFinanceiro): Promise<Uint8Array> {
   const g = p.gastos;
   f.secao("Gastos");
   f.valor("Pago no período", R(g.pago), { negrito: true });
-  f.valor("A pagar (hoje)", R(g.aPagar));
-  f.valor("Atrasado (hoje)", R(g.atrasado), { cor: g.atrasado > 0 ? COR.vermelho : undefined });
+  f.valor("Total a pagar (todas em aberto)", R(g.aPagar));
+  f.valor("Atrasado", R(g.atrasado), { cor: g.atrasado > 0 ? COR.vermelho : undefined });
   if (g.porCategoria.length) {
     f.y -= 4;
     f.tabela(

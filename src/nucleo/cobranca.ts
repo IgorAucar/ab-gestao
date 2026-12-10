@@ -24,11 +24,12 @@ function dataPassada(texto: string, oQue: string): Date {
 
 export async function registrarEnvioDoValor(ator: Ator, medicaoId: string, data: string) {
   exigir(ator, "financeiro.gerenciar");
-  await fechada(medicaoId);
-  return prisma.medicao.update({
-    where: { id: medicaoId },
-    data: { valorEnviadoEm: dataPassada(data, "data do envio") },
-  });
+  const m = await fechada(medicaoId);
+  const valorEnviadoEm = dataPassada(data, "data do envio");
+  if (m.notaData && valorEnviadoEm > m.notaData) {
+    throw new ErroRegra("A data do envio não pode ser depois da data da nota.");
+  }
+  return prisma.medicao.update({ where: { id: medicaoId }, data: { valorEnviadoEm } });
 }
 
 export async function registrarNota(ator: Ator, medicaoId: string, dados: { numero: string; data: string }) {
@@ -37,6 +38,9 @@ export async function registrarNota(ator: Ator, medicaoId: string, dados: { nume
   const numero = dados.numero.trim();
   if (!numero) throw new ErroRegra("Informe o número da nota.");
   const notaData = dataPassada(dados.data, "data da nota");
+  if (m.valorEnviadoEm && notaData < m.valorEnviadoEm) {
+    throw new ErroRegra("A data da nota não pode ser antes do envio do valor à empresa da nota.");
+  }
   return prisma.medicao.update({
     where: { id: medicaoId },
     // Se o envio não foi marcado, a nota prova que ele aconteceu.
@@ -59,9 +63,11 @@ export async function registrarRecebimento(
   if (dados.valorCentavos > total) {
     throw new ErroRegra(`O valor recebido não pode passar do total da medição (${formatarCentavos(total)}).`);
   }
+  const recebidoEm = dataPassada(dados.data, "data do recebimento");
+  if (recebidoEm < m.notaData) throw new ErroRegra("A data do recebimento não pode ser antes da data da nota.");
   return prisma.medicao.update({
     where: { id: medicaoId },
-    data: { valorRecebido: centavosParaDecimalTexto(dados.valorCentavos), recebidoEm: dataPassada(dados.data, "data do recebimento") },
+    data: { valorRecebido: centavosParaDecimalTexto(dados.valorCentavos), recebidoEm },
   });
 }
 
