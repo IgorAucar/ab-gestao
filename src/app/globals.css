@@ -887,3 +887,19 @@ p.legenda {
 .pares dd {
   white-space: nowrap;
 }
+
+/* lucro negativo: fundo vermelho escuro com texto branco (legível) */
+.destaque-lucro.negativo,
+.destaque-lucro.negativo strong {
+  color: #fff;
+}
+
+/* tabelas largas rolam dentro do cartão em vez de vazar */
+.cartao {
+  overflow-x: auto;
+}
+
+/* serviços com lucro/prejuízo: um embaixo do outro, com espaço para as colunas */
+.grade-painel.grade-2 {
+  grid-template-columns: 1fr;
+}
