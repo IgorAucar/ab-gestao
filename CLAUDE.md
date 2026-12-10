@@ -67,7 +67,8 @@ Convenções:
 ## Como rodar
 
 - Windows: dois cliques em `ABRIR-SISTEMA.bat` (cria o banco, instala, abre
-  http://localhost:3000). Dados de exemplo: `npm run dados:exemplo` (banco vazio).
+  http://localhost:3000). A senha do PostgreSQL é pedida por
+  `scripts/configurar-banco.ps1` (escondida, aceita qualquer símbolo). Dados de exemplo: `npm run dados:exemplo` (banco vazio).
   Logins de exemplo: neto@ab.com / senha-do-neto (e bruno, carol, josy).
 - Desenvolvimento: `npm run dev`. Mudou o schema? `npx prisma migrate dev --name descricao`.
 - Produção: Docker em VPS — `docs/PUBLICAR.md` (`compose.producao.yml`: app,

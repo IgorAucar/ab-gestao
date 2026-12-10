@@ -174,7 +174,7 @@ export default async function PainelFinanceiro({
           <dl className="pares">
             <dt>Pago no período</dt>
             <dd><strong><Valor centavos={g.pago} /></strong></dd>
-            <dt>A pagar (hoje)</dt>
+            <dt>Total a pagar (todas em aberto)</dt>
             <dd><Valor centavos={g.aPagar} /></dd>
             <dt>Atrasado</dt>
             <dd className={g.atrasado > 0 ? "negativo" : ""}><Valor centavos={g.atrasado} /></dd>

@@ -14,23 +14,8 @@ if !NODEV! LSS 20 (echo [ERRO] Node.js muito antigo. Instale a versao 22 em http
 
 rem ---------- primeira vez: banco e configuracao ----------
 if not exist ".env" (
-  set "PSQL="
-  for /f "delims=" %%p in ('where psql 2^>nul') do if not defined PSQL set "PSQL=%%p"
-  if not defined PSQL for /d %%d in ("%ProgramFiles%\PostgreSQL\*") do if exist "%%d\bin\psql.exe" set "PSQL=%%d\bin\psql.exe"
-  if not defined PSQL (echo [ERRO] PostgreSQL nao encontrado. & pause & exit /b 1)
-  echo PostgreSQL encontrado: !PSQL!
-  echo.
-  set /p "PGSENHA=Digite a senha do usuario 'postgres' do seu PostgreSQL e tecle Enter: "
-  set "PGPASSWORD=!PGSENHA!"
-  "!PSQL!" -h localhost -U postgres -d postgres -tAc "SELECT 1" >nul 2>nul || (echo [ERRO] Nao consegui entrar no PostgreSQL com essa senha. Rode de novo. & pause & exit /b 1)
-  "!PSQL!" -h localhost -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='ab_gestao'" | findstr 1 >nul || "!PSQL!" -h localhost -U postgres -d postgres -c "CREATE DATABASE ab_gestao" >nul
-  for /f "delims=" %%s in ('node -e "process.stdout.write(encodeURIComponent(process.argv[1]))" "!PGSENHA!"') do set "SENHAURL=%%s"
-  (
-    echo DATABASE_URL="postgresql://postgres:!SENHAURL!@localhost:5432/ab_gestao?schema=public"
-    echo UPLOAD_DIR="uploads"
-    echo COOKIE_SECURE="false"
-    echo AGENDADOR_INTERNO="false"
-  ) > .env
+  echo Primeira vez: vamos ligar o sistema ao PostgreSQL.
+  call :configurar_banco || exit /b 1
   echo Configuracao criada.
   set "PRIMEIRA=1"
 )
@@ -44,7 +29,12 @@ if not exist "node_modules\.bin\next.cmd" (
 
 echo.
 echo Atualizando o banco...
-call npx prisma migrate deploy || (echo [ERRO] Falha no banco. Confira se o PostgreSQL esta ligado. & pause & exit /b 1)
+call npx prisma migrate deploy || (
+  echo.
+  echo [AVISO] Nao consegui entrar no banco. Se a senha do PostgreSQL mudou, digite a nova.
+  call :configurar_banco || exit /b 1
+  call npx prisma migrate deploy || (echo [ERRO] Falha no banco. Confira se o PostgreSQL esta ligado. & pause & exit /b 1)
+)
 
 if defined PRIMEIRA (
   echo.
@@ -73,3 +63,10 @@ echo ==============================================
 start "" http://localhost:3000
 call npm run start
 pause
+exit /b 0
+
+rem ---------- pede a senha do PostgreSQL e grava o .env (aceita qualquer simbolo) ----------
+:configurar_banco
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\configurar-banco.ps1"
+if errorlevel 1 (echo [ERRO] Nao consegui configurar o banco. Rode de novo. & pause & exit /b 1)
+exit /b 0
