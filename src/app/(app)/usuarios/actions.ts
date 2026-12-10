@@ -13,6 +13,8 @@ export async function novoUsuario(_: EstadoForm, form: FormData): Promise<Estado
       email: texto(form, "email"),
       papel: texto(form, "papel"),
       senha: String(form.get("senha") ?? ""),
+      whatsapp: texto(form, "whatsapp"),
+      avisosWhatsapp: form.get("avisosWhatsapp") === "on",
     });
     revalidatePath("/usuarios");
     return "Usuário criado. Passe o e-mail e a senha para a pessoa.";
@@ -26,6 +28,8 @@ export async function editarUsuario(_: EstadoForm, form: FormData): Promise<Esta
       papel: texto(form, "papel"),
       ativo: form.get("ativo") === "on",
       novaSenha: String(form.get("novaSenha") ?? "") || undefined,
+      whatsapp: texto(form, "whatsapp"),
+      avisosWhatsapp: form.get("avisosWhatsapp") === "on",
     });
     revalidatePath("/usuarios");
     return "Alterações salvas.";

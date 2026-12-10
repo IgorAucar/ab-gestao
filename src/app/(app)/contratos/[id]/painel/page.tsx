@@ -251,8 +251,9 @@ export default async function PainelFinanceiro({
         </section>
       </div>
       <p className="suave legenda">
-        * parte do custo ainda é estimativa (custo aprovado que não virou conta a pagar). Atualizado em{" "}
-        {formatarDataHora(p.geradoEm)}.
+        {[...p.servicos.melhores, ...p.servicos.prejuizo].some((s) => s.temEstimativa) &&
+          "* parte do custo ainda é estimativa (custo aprovado que não virou conta a pagar). "}
+        Atualizado em {formatarDataHora(p.geradoEm)}.
       </p>
     </>
   );

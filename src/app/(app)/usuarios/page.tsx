@@ -1,11 +1,27 @@
 import { Formulario } from "@/componentes/Formulario";
 import { NOMES_PAPEIS, type Papel } from "@/dominio/permissoes";
+import { formatarTelefone } from "@/dominio/whatsapp";
 import { SENHA_MINIMA } from "@/lib/senha";
 import { exigirPagina } from "@/lib/sessao-next";
 import { listarUsuarios } from "@/nucleo/usuarios";
 import { editarUsuario, novoUsuario } from "./actions";
 
 const PAPEIS = Object.entries(NOMES_PAPEIS) as [Papel, string][];
+
+function CamposWhatsapp({ whatsapp, avisos }: { whatsapp?: string | null; avisos?: boolean }) {
+  return (
+    <>
+      <label>
+        WhatsApp (opcional)
+        <input name="whatsapp" inputMode="tel" placeholder="(92) 99123-4567" defaultValue={whatsapp ? formatarTelefone(whatsapp) : ""} />
+      </label>
+      <label className="linha">
+        <input type="checkbox" name="avisosWhatsapp" defaultChecked={avisos} /> Receber avisos de vencimento no WhatsApp
+        (administradores)
+      </label>
+    </>
+  );
+}
 
 function SelecaoPapel({ valor }: { valor?: Papel }) {
   return (
@@ -46,6 +62,7 @@ export default async function Usuarios() {
             Senha inicial (mínimo {SENHA_MINIMA})
             <input name="senha" type="text" minLength={SENHA_MINIMA} autoComplete="off" required />
           </label>
+          <CamposWhatsapp />
         </Formulario>
       </section>
 
@@ -63,6 +80,7 @@ export default async function Usuarios() {
             <label className="linha">
               <input type="checkbox" name="ativo" defaultChecked={u.ativo} /> Ativo (pode entrar no sistema)
             </label>
+            <CamposWhatsapp whatsapp={u.whatsapp} avisos={u.avisosWhatsapp} />
             <label>
               Nova senha (deixe vazio para manter)
               <input name="novaSenha" type="text" minLength={SENHA_MINIMA} autoComplete="off" />

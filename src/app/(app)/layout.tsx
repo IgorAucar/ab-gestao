@@ -26,6 +26,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
             )}
           </Link>
           {pode(usuario.papel, "equipe.ver") && <Link href="/equipe">Equipe</Link>}
+          {pode(usuario.papel, "usuarios.gerenciar") && <Link href="/whatsapp">WhatsApp</Link>}
           {pode(usuario.papel, "usuarios.gerenciar") && <Link href="/usuarios">Usuários</Link>}
           <span className="topo-usuario" title={NOMES_PAPEIS[usuario.papel]}>
             {usuario.nome}

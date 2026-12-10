@@ -86,7 +86,7 @@ export default async function Inicio() {
         {contratos.map((c) => (
           <Link key={c.id} href={`/contratos/${c.id}`} className={`cartao cartao-link ${c.ativo ? "" : "inativo"}`}>
             <h3>{c.nome}</h3>
-            {c.orgao && <p className="suave">{c.orgao}</p>}
+            {c.orgao && c.orgao !== c.nome && <p className="suave">{c.orgao}</p>}
             {c.financeiro && (
               <div className="numeros">
                 <Numero titulo="Saldo" centavos={c.financeiro.saldo} destaque />

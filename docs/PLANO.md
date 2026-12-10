@@ -74,13 +74,24 @@ Cobre os passos 6 a 8 do caminho do serviço (nota, recebimento, pagamentos).
 A confirmar com o cliente: regra do 5º dia útil (contando o sábado, como na
 CLT) e se o Carnaval deve contar como dia sem pagamento.
 
-## Etapa 3 — WhatsApp
+## Etapa 3 — WhatsApp ✅ (branch `etapa-3`) — falta só a conta do cliente
 
-- Lembretes de vencimento no WhatsApp do Neto (conta comercial do WhatsApp do cliente).
+- Aviso no WhatsApp 7 dias antes e 1 dia antes de cada conta em aberto, para
+  os administradores que cadastraram o WhatsApp e marcaram "receber avisos"
+  (hoje: Neto). Conta paga para de avisar. Nunca repete um aviso; envio com
+  erro é tentado de novo até 3 vezes.
+- API oficial do WhatsApp (Cloud API da Meta), com mensagem de modelo
+  aprovado. Sem as credenciais, **modo de teste**: os avisos aparecem na tela
+  WhatsApp como "simulados", sem envio.
+- Tela WhatsApp (ADMIN): situação, quem recebe, mensagem de teste, "verificar
+  agora", histórico dos avisos e o texto do modelo para cadastrar na Meta.
+- Disparo: agendador interno (`AGENDADOR_INTERNO=true`) ou agendador externo
+  chamando `/api/tarefas/avisos-whatsapp` com a chave `TAREFAS_CHAVE`.
+- Passo a passo para ligar a conta: [`docs/WHATSAPP.md`](WHATSAPP.md).
 
 ## Pendências do cliente
 
 - Logotipo da AB.
 - Valores dos pagamentos fixos (podem ser lançados depois no sistema).
 - Confirmar acesso da Josy.
-- Número e conta comercial do WhatsApp (Etapa 3).
+- Número e conta comercial do WhatsApp (Etapa 3) — ver docs/WHATSAPP.md.

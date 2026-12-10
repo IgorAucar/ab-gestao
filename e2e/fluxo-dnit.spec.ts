@@ -246,4 +246,25 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     expect(pdf.status()).toBe(404);
     await sair(page);
   });
+
+  await test.step("Etapa 3: Neto cadastra o WhatsApp e testa os avisos (modo de teste)", async () => {
+    await entrar(page, "neto@ab.com", SENHAS.neto, "Neto");
+    await page.getByRole("link", { name: "Usuários", exact: true }).click();
+    const netoCartao = page.locator("section.cartao", { has: page.getByRole("heading", { name: /^Neto/ }) });
+    await netoCartao.getByLabel("WhatsApp (opcional)").fill("(92) 99123-4567");
+    await netoCartao.getByLabel(/Receber avisos de vencimento/).check();
+    await netoCartao.getByRole("button", { name: "Salvar" }).click();
+    await expect(netoCartao.getByText("Alterações salvas.")).toBeVisible();
+
+    await page.getByRole("link", { name: "WhatsApp", exact: true }).click();
+    await expect(page.getByText("Modo de teste").first()).toBeVisible();
+    await expect(page.getByText("Neto · (92) 99123-4567")).toBeVisible();
+
+    await page.getByRole("button", { name: "Enviar teste" }).click();
+    await expect(page.getByText(/Simulado: o WhatsApp ainda não está configurado/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Verificar e mandar avisos agora" }).click();
+    await expect(page.getByText(/Verificado|simulado/).first()).toBeVisible();
+    await page.screenshot({ path: "test-results/telas/whatsapp.png", fullPage: true });
+  });
 });

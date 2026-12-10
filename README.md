@@ -56,6 +56,12 @@ A cada push, o teste de ponta a ponta salva capturas do painel financeiro,
 contas a pagar, equipe e medição. Elas ficam no GitHub em **Actions → (rodada)
 → Artifacts → telas**.
 
+## Avisos no WhatsApp
+
+Sem configuração, o sistema fica em modo de teste (avisos "simulados" na tela
+WhatsApp). Para ligar a conta comercial do WhatsApp, siga
+[`docs/WHATSAPP.md`](docs/WHATSAPP.md).
+
 ## Anexos
 
 Fotos, cotações e PDFs ficam na pasta `UPLOAD_DIR` (padrão `uploads/`, fora
