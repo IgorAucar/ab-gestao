@@ -77,3 +77,10 @@ do Git), até 15 MB cada. Na hospedagem, essa pasta precisa ser permanente
 
 - Alterou `prisma/schema.prisma`? Gere a migração com `npm run db:migrate -- --name descricao`.
 - Valores de dinheiro: `DECIMAL(14,2)` no banco e **centavos inteiros** no código (`src/lib/dinheiro.ts`).
+
+## Rodar no Windows com dois cliques
+
+Com Node.js 22 e PostgreSQL instalados, dê dois cliques em **`ABRIR-SISTEMA.bat`**.
+Na primeira vez ele pede a senha do usuário `postgres`, cria o banco `ab_gestao`,
+instala tudo, oferece carregar **dados de exemplo** e abre `http://localhost:3000`.
+Nas próximas vezes só liga o sistema (e refaz o preparo se o código mudou).
