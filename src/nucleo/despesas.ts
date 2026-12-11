@@ -189,10 +189,12 @@ export async function pagarDespesa(ator: Ator, id: string, dados: { pagoEm: stri
   if (dados.pagoEm > hojeManaus()) throw new ErroRegra("A data do pagamento não pode ser no futuro.");
   const valorPago = dados.valorPagoCentavos ?? decimalParaCentavos(atual.valor);
   if (!Number.isInteger(valorPago) || valorPago <= 0) throw new ErroRegra("O valor pago precisa ser maior que zero.");
-  return prisma.despesa.update({
-    where: { id },
+  const { count } = await prisma.despesa.updateMany({
+    where: { id, pagoEm: null },
     data: { pagoEm, valorPago: centavosParaDecimalTexto(valorPago) },
   });
+  if (count === 0) throw new ErroRegra("Esta conta já está paga.");
+  return carregar(id);
 }
 
 export async function desfazerPagamento(ator: Ator, id: string) {
