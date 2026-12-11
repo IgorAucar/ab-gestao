@@ -41,6 +41,9 @@ export async function registrarNota(ator: Ator, medicaoId: string, dados: { nume
   if (m.valorEnviadoEm && notaData < m.valorEnviadoEm) {
     throw new ErroRegra("A data da nota não pode ser antes do envio do valor à empresa da nota.");
   }
+  if (m.recebidoEm && notaData > m.recebidoEm) {
+    throw new ErroRegra("A data da nota não pode ser depois do recebimento. Corrija o recebimento antes.");
+  }
   return prisma.medicao.update({
     where: { id: medicaoId },
     // Se o envio não foi marcado, a nota prova que ele aconteceu.

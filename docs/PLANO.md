@@ -118,6 +118,21 @@ Revisão de todo o sistema (regras, telas e coerência entre os dois):
 - Botões mostram "Salvando…" com indicador; listas vazias dizem o que fazer; telas de erro e "não encontrado".
 - Atenção: não usar `loading.tsx` — nesta versão do Next ele deixava formulários presos em "Salvando…".
 
+## Melhorias de fluxo ✅ (branch `melhorias-fluxos`)
+
+- **Dados:** autorização da fiscal não aceita data de amanhã; conta não é paga
+  duas vezes (dois cliques/abas); alteração repetida de custo não duplica; nota
+  não fica com data depois do recebimento; medição excluída fica no histórico
+  dos serviços.
+- **Serviço autorizado:** o Neto inclui na medição direto da ficha (ou abre a
+  medição do mês já com o serviço), sem passar pelo contrato.
+- **Lembrete → conta:** tocar no lembrete leva à conta certa, destacada e com
+  "Marcar como paga" aberto.
+- **Aviso de "salvo" fixo** no canto da tela depois de cada ação (aparece mesmo
+  quando o item some da lista).
+- **Celular:** etapas do serviço com "Etapa X de 5"; seta de abrir nas listas;
+  botão Sair maior; Bruno/Carol veem "Seu pagamento" em vez de "conta atrasada".
+
 ## Publicação ✅ (pacote pronto)
 
 - Imagem Docker + `compose.producao.yml`: banco, migrações automáticas,

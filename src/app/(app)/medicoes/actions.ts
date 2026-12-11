@@ -117,3 +117,38 @@ export async function desfazerReceber(_: EstadoForm, form: FormData): Promise<Es
     atualizar(texto(form, "medicaoId"), texto(form, "contratoId"));
   });
 }
+
+/**
+ * Atalho da ficha do serviço autorizado: inclui na medição aberta ou, se não
+ * houver, abre a medição do mês escolhido já com o serviço dentro.
+ */
+export async function incluirPelaFicha(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const ator = await exigirUsuario();
+  const servicoId = texto(form, "servicoId");
+  const contratoId = texto(form, "contratoId");
+  const medicaoAberta = texto(form, "medicaoId");
+  if (medicaoAberta) {
+    return executar(async () => {
+      await incluirNaMedicao(ator, medicaoAberta, servicoId);
+      atualizar(medicaoAberta, contratoId);
+      revalidatePath(`/servicos/${servicoId}`);
+      return "Incluído na medição.";
+    });
+  }
+  let id: string;
+  try {
+    id = (await abrirMedicao(ator, contratoId, texto(form, "referencia"))).id;
+  } catch (erro) {
+    return { erro: mensagemDeErro(erro) };
+  }
+  try {
+    await incluirNaMedicao(ator, id, servicoId);
+  } catch (erro) {
+    // Não deixa uma medição vazia aberta por causa do atalho.
+    await excluirMedicaoAberta(ator, id).catch(() => undefined);
+    return { erro: mensagemDeErro(erro) };
+  }
+  atualizar(id, contratoId);
+  revalidatePath(`/servicos/${servicoId}`);
+  redirect(`/medicoes/${id}`);
+}

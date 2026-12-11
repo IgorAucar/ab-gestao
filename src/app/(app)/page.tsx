@@ -16,6 +16,24 @@ export default async function Inicio() {
   const primeiroNome = usuario.nome.split(" ")[0];
   const avisos = await lembretes(usuario);
   const ehFinanceiro = pode(usuario.papel, "financeiro.gerenciar");
+  // Quem não cuida das contas vê só o próprio pagamento (ou os da equipe, no RH):
+  // "conta atrasada" confundia o Bruno, que via o salário dele.
+  const vencimentosTitulo = ehFinanceiro
+    ? "Vencimentos"
+    : pode(usuario.papel, "equipe.ver")
+      ? "Pagamentos da equipe"
+      : "Seu pagamento";
+  const palavra = ehFinanceiro
+    ? { atrasada: ["conta atrasada", "contas atrasadas"], vencendo: ["conta vencendo", "contas vencendo"] }
+    : pode(usuario.papel, "equipe.ver")
+      ? {
+          atrasada: ["pagamento da equipe atrasado", "pagamentos da equipe atrasados"],
+          vencendo: ["pagamento da equipe vencendo", "pagamentos da equipe vencendo"],
+        }
+      : {
+          atrasada: ["pagamento seu atrasado", "pagamentos seus atrasados"],
+          vencendo: ["pagamento seu vencendo", "pagamentos seus vencendo"],
+        };
   const atrasadas = avisos.find((g) => g.situacao === "ATRASADA")?.itens.length ?? 0;
   const vencendo = avisos.filter((g) => g.situacao !== "ATRASADA").reduce((s, g) => s + g.itens.length, 0);
 
@@ -51,8 +69,8 @@ export default async function Inicio() {
 
   // Uma frase com o que importa hoje.
   const partes: string[] = [];
-  if (atrasadas) partes.push(plural(atrasadas, "conta atrasada", "contas atrasadas"));
-  if (vencendo) partes.push(plural(vencendo, "conta vencendo", "contas vencendo"));
+  if (atrasadas) partes.push(plural(atrasadas, palavra.atrasada[0], palavra.atrasada[1]));
+  if (vencendo) partes.push(plural(vencendo, palavra.vencendo[0], palavra.vencendo[1]));
   if (totalPendencias) partes.push(plural(totalPendencias, "serviço esperando você", "serviços esperando você"));
   const resumo = partes.length ? `Hoje: ${partes.join(", ")}.` : "Nada pendente com você agora.";
 
@@ -93,7 +111,7 @@ export default async function Inicio() {
                             </span>
                             {contratos.length > 1 && <span className="linha-sub">{s.contrato}</span>}
                           </span>
-                          <span className="suave pequeno so-computador">Abrir</span>
+                          <span className="seta" aria-hidden="true">›</span>
                         </Link>
                       </li>
                     ))}
@@ -155,7 +173,7 @@ export default async function Inicio() {
         <aside className="colunas-lado">
           {(avisos.length > 0 || ehFinanceiro) && (
             <Secao
-              titulo="Vencimentos"
+              titulo={vencimentosTitulo}
               extra={
                 <Link href="/lembretes" className="pequeno">
                   Ver todos
