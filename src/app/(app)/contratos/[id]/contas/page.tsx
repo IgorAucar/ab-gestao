@@ -35,7 +35,7 @@ export default async function ContasAPagar({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ filtro?: string; categoria?: string; lancar?: string }>;
+  searchParams: Promise<{ filtro?: string; categoria?: string; lancar?: string; conta?: string }>;
 }) {
   const [{ id }, busca] = await Promise.all([params, searchParams]);
   const ator = await exigirPagina("financeiro.gerenciar");
@@ -155,7 +155,11 @@ export default async function ContasAPagar({
             {lista.map((d) => {
               const cor = COR_SITUACAO[d.situacao];
               return (
-                <li key={d.id} className={`conta com-marca marca-${cor}`}>
+                <li
+                  key={d.id}
+                  id={`conta-${d.id}`}
+                  className={`conta com-marca marca-${cor} ${busca.conta === d.id ? "conta-escolhida" : ""}`}
+                >
                   <div className="linha">
                     <span>
                       <span className="linha-titulo">{d.descricao}</span>
@@ -182,7 +186,7 @@ export default async function ContasAPagar({
 
                   <div className="acoes-linha">
                     {!d.pagoEm && (
-                      <details className="abrir" data-acao="pagar">
+                      <details className="abrir" data-acao="pagar" open={busca.conta === d.id}>
                         <summary>Marcar como paga</summary>
                         <Formulario acao={pagarConta} botao="Confirmar pagamento">
                           <input type="hidden" name="despesaId" value={d.id} />
