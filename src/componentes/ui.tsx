@@ -61,23 +61,29 @@ export function Cabecalho({
   );
 }
 
-// ---------- seção com título e linha ----------
+// ---------- seção: bloco branco com ícone no título ----------
 
 export function Secao({
   titulo,
   extra,
   children,
   id,
+  icone,
 }: {
   titulo: React.ReactNode;
   extra?: React.ReactNode;
   children: React.ReactNode;
   id?: string;
+  /** Ícone (lucide) ao lado do título. */
+  icone?: React.ReactNode;
 }) {
   return (
-    <section className="secao" id={id}>
+    <section className="secao secao-cartao" id={id}>
       <div className="secao-topo">
-        <h2>{titulo}</h2>
+        <h2>
+          {icone}
+          {titulo}
+        </h2>
         {extra}
       </div>
       {children}
@@ -85,7 +91,7 @@ export function Secao({
   );
 }
 
-// ---------- números em linha ----------
+// ---------- números em quadros ----------
 
 export type ItemIndicador = {
   rotulo: string;
@@ -93,6 +99,8 @@ export type ItemIndicador = {
   nota?: React.ReactNode;
   destaque?: boolean;
   alerta?: boolean;
+  /** Ícone (lucide) ao lado do rótulo. */
+  icone?: React.ReactNode;
 };
 
 export function Indicadores({ itens, rotulo }: { itens: ItemIndicador[]; rotulo?: string }) {
@@ -107,7 +115,10 @@ export function Indicadores({ itens, rotulo }: { itens: ItemIndicador[]; rotulo?
           key={i.rotulo}
           className={`indicador ${i.destaque ? "indicador-destaque" : ""} ${i.alerta ? "indicador-alerta" : ""}`}
         >
-          <dt className="indicador-rotulo">{i.rotulo}</dt>
+          <dt className="indicador-rotulo">
+            {i.icone && <span className="indicador-icone">{i.icone}</span>}
+            {i.rotulo}
+          </dt>
           <dd className="indicador-valor" style={{ margin: 0 }}>
             {formatarCentavos(i.centavos)}
           </dd>

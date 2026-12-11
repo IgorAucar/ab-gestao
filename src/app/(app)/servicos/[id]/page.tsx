@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, Coins, History, Paperclip, ReceiptText, SquarePen, Wallet } from "lucide-react";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { nomeReferencia } from "@/dominio/medicao";
@@ -54,6 +55,9 @@ function Caminho({ status }: { status: StatusServico }) {
           className={i < atual || status === "MEDIDO" ? "feito" : i === atual ? "atual" : ""}
           aria-current={i === atual ? "step" : undefined}
         >
+          <span className="caminho-marca" aria-hidden="true">
+            {i < atual || status === "MEDIDO" ? <Check strokeWidth={3} /> : i + 1}
+          </span>
           {c.nome}
         </li>
       ))}
@@ -308,6 +312,7 @@ export default async function FichaServico({
           {/* ---------- custos ---------- */}
           <Secao
             titulo="Custos"
+            icone={<Coins aria-hidden="true" />}
             extra={
               <span className="suave pequeno">
                 aprovados <Valor centavos={s.totais.custosAprovados} />
@@ -419,7 +424,7 @@ export default async function FichaServico({
 
           {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
           {ehAdmin && (
-            <Secao titulo="Contas a pagar deste serviço">
+            <Secao titulo="Contas a pagar deste serviço" icone={<ReceiptText aria-hidden="true" />}>
               {s.contas.length === 0 ? (
                 <Vazio titulo="Nenhuma conta ligada.">
                   Use &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou ligue uma conta a este serviço em{" "}
@@ -457,7 +462,7 @@ export default async function FichaServico({
           )}
 
           {/* ---------- anexos ---------- */}
-          <Secao titulo="Fotos e documentos">
+          <Secao titulo="Fotos e documentos" icone={<Paperclip aria-hidden="true" />}>
             {s.anexos.length === 0 ? (
               <Vazio titulo="Nenhum anexo.">{podeAnexar ? "Envie fotos do local, cotações ou documentos." : undefined}</Vazio>
             ) : (
@@ -523,7 +528,7 @@ export default async function FichaServico({
         </div>
 
         <aside className="colunas-lado">
-          <Secao titulo="Valores">
+          <Secao titulo="Valores" icone={<Wallet aria-hidden="true" />}>
             <dl className="pares valores-servico">
               <dt>Orçamento inicial</dt>
               <dd>
@@ -585,7 +590,7 @@ export default async function FichaServico({
           </Secao>
 
           {(podeEditar || podeCancelar) && (
-            <Secao titulo="Dados do serviço">
+            <Secao titulo="Dados do serviço" icone={<SquarePen aria-hidden="true" />}>
               <div style={{ display: "grid", gap: "0.25rem", paddingTop: "0.5rem" }}>
                 {podeEditar && (
                   <details className="abrir">
@@ -628,7 +633,7 @@ export default async function FichaServico({
             </Secao>
           )}
 
-          <Secao titulo="Histórico">
+          <Secao titulo="Histórico" icone={<History aria-hidden="true" />}>
             <ol className="historico" style={{ paddingTop: "0.75rem" }}>
               {s.historico.map((h) => (
                 <li key={h.id}>

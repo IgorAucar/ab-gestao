@@ -1,4 +1,19 @@
 import Link from "next/link";
+import {
+  CalendarClock,
+  ChartColumn,
+  ChartPie,
+  ChevronRight,
+  CircleAlert,
+  ClipboardList,
+  FileDown,
+  HandCoins,
+  Info,
+  ReceiptText,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { GraficoMeses } from "@/componentes/GraficoMeses";
 import { Barra, Cabecalho, Indicadores, Regua, Secao, Valor, Vazio } from "@/componentes/ui";
 import { NOMES_PERIODO, type ChavePeriodo } from "@/dominio/periodo";
@@ -115,6 +130,7 @@ export default async function PainelFinanceiro({
         titulo={p.contrato.nome}
         acoes={
           <a href={`/api/contratos/${id}/painel-pdf?periodo=${p.periodo.chave}`} className="botao botao-secundario" download>
+            <FileDown aria-hidden="true" />
             Exportar PDF
           </a>
         }
@@ -132,10 +148,17 @@ export default async function PainelFinanceiro({
       {/* 1. o número principal, com a conta à vista */}
       <section className={`lucro-caixa ${lucro.caixa < 0 ? "lucro-caixa-negativo" : ""}`} aria-label="Lucro no caixa">
         <div>
-          <span className="lucro-caixa-rotulo">Lucro no caixa · {p.periodo.nome}</span>
+          <span className="lucro-caixa-rotulo">
+            <Wallet aria-hidden="true" />
+            Lucro no caixa · {p.periodo.nome}
+          </span>
           <strong className="lucro-caixa-valor">
             <Valor centavos={lucro.caixa} />
           </strong>
+          <span className="lucro-caixa-sinal">
+            {lucro.caixa < 0 ? <TrendingDown aria-hidden="true" size={14} /> : <TrendingUp aria-hidden="true" size={14} />}
+            {lucro.caixa < 0 ? "Pagou mais do que recebeu" : "Recebeu mais do que pagou"}
+          </span>
         </div>
         <dl className="conta-caixa">
           <dt>Recebido</dt>
@@ -158,8 +181,14 @@ export default async function PainelFinanceiro({
         <ul className="alertas" aria-label="Precisa de atenção">
           {alertas.map((x) => (
             <li key={x.texto} className={x.tipo === "grave" ? "alerta-grave" : x.tipo === "info" ? "alerta-info" : ""}>
-              <Link href={x.href}>{x.texto}</Link>
-              {x.valor !== undefined && <Valor centavos={x.valor} />}
+              <Link href={x.href}>
+                <span className="alerta-icone" aria-hidden="true">
+                  {x.tipo === "grave" ? <CircleAlert /> : x.tipo === "info" ? <Info /> : <CalendarClock />}
+                </span>
+                <span>{x.texto}</span>
+                {x.valor !== undefined ? <Valor centavos={x.valor} /> : <span />}
+                <ChevronRight aria-hidden="true" className="seta" />
+              </Link>
             </li>
           ))}
         </ul>
@@ -174,16 +203,17 @@ export default async function PainelFinanceiro({
             centavos: lucro.previsto,
             nota: "cobrado menos o custo dos serviços",
             alerta: lucro.previsto < 0,
+            icone: <TrendingUp aria-hidden="true" />,
           },
-          { rotulo: "Cobrado no período", centavos: e.cobrado, nota: "medições fechadas" },
-          { rotulo: "A receber", centavos: e.aReceber, nota: "de medições já fechadas" },
-          { rotulo: "A pagar", centavos: g.aPagar, nota: "todas as contas em aberto", alerta: g.atrasado > 0 },
+          { rotulo: "Cobrado no período", centavos: e.cobrado, nota: "medições fechadas", icone: <ClipboardList aria-hidden="true" /> },
+          { rotulo: "A receber", centavos: e.aReceber, nota: "de medições já fechadas", icone: <HandCoins aria-hidden="true" /> },
+          { rotulo: "A pagar", centavos: g.aPagar, nota: "todas as contas em aberto", alerta: g.atrasado > 0, icone: <ReceiptText aria-hidden="true" /> },
         ]}
       />
 
       {/* 4. detalhes lado a lado */}
       <div className="painel-tres">
-        <Secao titulo="A receber">
+        <Secao titulo="A receber" icone={<HandCoins aria-hidden="true" />}>
           <dl className="pares">
             <dt>Valor a enviar para a nota ({e.aguardandoEnvio.qtd})</dt>
             <dd>
@@ -212,7 +242,7 @@ export default async function PainelFinanceiro({
           </dl>
         </Secao>
 
-        <Secao titulo="Gastos">
+        <Secao titulo="Gastos" icone={<ReceiptText aria-hidden="true" />}>
           <dl className="pares">
             <dt>Pago no período</dt>
             <dd>
@@ -233,7 +263,7 @@ export default async function PainelFinanceiro({
           </dl>
         </Secao>
 
-        <Secao titulo="Contrato">
+        <Secao titulo="Contrato" icone={<ClipboardList aria-hidden="true" />}>
           <div style={{ paddingTop: "0.75rem" }}>
             <Regua limite={n.limite} cobrado={n.faturado} emMontagem={n.emMedicao} saldo={n.saldo} />
           </div>
@@ -245,7 +275,7 @@ export default async function PainelFinanceiro({
       </div>
 
       {/* 5. evolução */}
-      <Secao titulo="Mês a mês">
+      <Secao titulo="Mês a mês" icone={<ChartColumn aria-hidden="true" />}>
         <GraficoMeses meses={p.meses} />
         <details className="abrir">
           <summary>Ver a tabela mês a mês</summary>
@@ -284,7 +314,7 @@ export default async function PainelFinanceiro({
         </details>
       </Secao>
 
-      <Secao titulo="Gastos por tipo">
+      <Secao titulo="Gastos por tipo" icone={<ChartPie aria-hidden="true" />}>
         {g.porCategoria.length === 0 ? (
           <Vazio titulo="Nenhum gasto neste período.">Troque o período acima para ver outros meses.</Vazio>
         ) : (
@@ -323,14 +353,14 @@ export default async function PainelFinanceiro({
       </Secao>
 
       <div className="painel-dois">
-        <Secao titulo="Serviços com mais lucro">
+        <Secao titulo="Serviços com mais lucro" icone={<TrendingUp aria-hidden="true" />}>
           {p.servicos.melhores.length ? (
             <TabelaServicos lista={p.servicos.melhores} />
           ) : (
             <Vazio titulo="Nenhum serviço com valor final ainda." />
           )}
         </Secao>
-        <Secao titulo="Serviços com prejuízo">
+        <Secao titulo="Serviços com prejuízo" icone={<TrendingDown aria-hidden="true" />}>
           {p.servicos.prejuizo.length ? <TabelaServicos lista={p.servicos.prejuizo} /> : <Vazio titulo="Nenhum serviço com prejuízo." />}
         </Secao>
       </div>

@@ -587,33 +587,49 @@ a.linha:hover .seta {
 
 /* abas dentro do contrato: sublinhado, não pílula */
 .abas {
-  display: flex;
-  gap: 1.25rem;
-  margin: -0.5rem 0 1.75rem;
-  border-bottom: 1px solid var(--linha);
+  display: inline-flex;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin: -0.25rem 0 1.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .abas a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   flex: none;
-  padding: 0.55rem 0 0.6rem;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 10px;
   color: var(--tinta-2);
   text-decoration: none;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 550;
   white-space: nowrap;
 }
 
+.abas a svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
 .abas a:hover {
+  background: var(--papel);
   color: var(--tinta);
 }
 
 .abas a[aria-current="page"] {
-  color: var(--azul);
-  border-bottom-color: var(--azul);
-  font-weight: 600;
+  background: var(--azul);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 3px 8px rgb(28 79 216 / 0.22);
 }
 
 /* filtros (status, período, categoria) */
@@ -624,7 +640,10 @@ a.linha:hover .seta {
 }
 
 .filtros a {
-  padding: 0.3rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.85rem;
   border: 1px solid var(--linha);
   border-radius: 999px;
   background: var(--folha);
@@ -640,9 +659,10 @@ a.linha:hover .seta {
 }
 
 .filtros a[aria-current="page"] {
-  border-color: var(--tinta);
-  background: var(--tinta);
+  border-color: var(--azul-escuro);
+  background: var(--azul-escuro);
   color: #fff;
+  font-weight: 600;
 }
 
 .filtros-rolagem {
@@ -675,6 +695,44 @@ a.linha:hover .seta {
   margin-left: 0.35rem;
 }
 
+/* seção em bloco branco (componente Secao) */
+.secao-cartao {
+  margin-bottom: 1.25rem;
+  padding: 1.35rem 1.5rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+}
+
+.secao-cartao > .secao-topo {
+  align-items: center;
+  padding-bottom: 0.85rem;
+  border-bottom-color: var(--linha);
+}
+
+.secao-topo h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.secao-topo h2 > svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--azul);
+}
+
+.secao-cartao .lista > li:last-child,
+.secao-cartao .pares > :nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.secao-cartao .tabela tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .secao-nota {
   margin-top: 0.6rem;
   font-size: 0.875rem;
@@ -698,53 +756,75 @@ a.linha:hover .seta {
 
 .colunas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: 2.25rem;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 1.25rem;
   align-items: start;
 }
 
 .colunas-lado {
   display: grid;
-  gap: 2rem;
+  gap: 0;
   position: sticky;
   top: 1.5rem;
 }
 
 /* ---------------------------------------------------------------------
-   números: indicadores em linha, separados por fios (sem caixinhas)
+   números: quadros brancos com faixa de cor no topo
    --------------------------------------------------------------------- */
 .indicadores {
   display: grid;
   grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
-  margin: 0 0 2rem;
-  border-top: 1px solid var(--linha);
-  border-bottom: 1px solid var(--linha);
+  gap: 1rem;
+  margin: 0 0 1.5rem;
 }
 
 .indicador {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.2rem;
   align-content: start;
-  padding: 0.9rem 1.1rem 0.95rem;
-  border-left: 1px solid var(--linha);
-}
-
-.indicador:first-child {
-  border-left: 0;
-  padding-left: 0;
+  min-width: 0;
+  padding: 1rem 1.15rem 1.05rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-top: 3px solid var(--azul);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
 }
 
 .indicador-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   font-size: 0.85rem;
-  color: var(--tinta-3);
+  font-weight: 550;
+  color: var(--tinta-2);
+}
+
+.indicador-icone {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 9px;
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+.indicador-icone svg {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .indicador-valor {
-  font-size: 1.3rem;
-  font-weight: 650;
+  margin-top: 0.3rem !important;
+  font-size: 1.45rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .indicador-nota {
@@ -752,9 +832,31 @@ a.linha:hover .seta {
   color: var(--tinta-3);
 }
 
-.indicador-destaque .indicador-valor {
-  color: var(--azul-escuro);
-  font-size: 1.55rem;
+/* o número principal da tela: bloco azul-marinho */
+.indicador-destaque {
+  border: 0;
+  background: linear-gradient(115deg, var(--azul-escuro), #173f86);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(15 42 92 / 0.18);
+}
+
+.indicador-destaque .indicador-rotulo,
+.indicador-destaque .indicador-nota {
+  color: #b9c8e6;
+}
+
+.indicador-destaque .indicador-icone {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+
+.indicador-alerta {
+  border-top-color: var(--atrasado);
+}
+
+.indicador-alerta .indicador-icone {
+  background: var(--atrasado-fundo);
+  color: var(--atrasado);
 }
 
 .indicador-alerta .indicador-valor {
@@ -1947,48 +2049,76 @@ svg.seta {
   color: var(--azul);
 }
 
-/* painel financeiro: o número principal */
+/* painel financeiro: o número principal, em bloco azul-marinho */
 .lucro-caixa {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 1rem 2.5rem;
-  padding: 0.5rem 0 1.5rem;
-  margin-bottom: 1.75rem;
-  border-bottom: 1px solid var(--linha-forte);
+  gap: 1.25rem 2.5rem;
+  padding: 1.6rem 1.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--raio-cartao);
+  background: linear-gradient(115deg, var(--azul-escuro), #173f86);
+  color: #dbe5f7;
+  box-shadow: 0 12px 30px rgb(15 42 92 / 0.18);
 }
 
 .lucro-caixa-rotulo {
-  font-size: 0.95rem;
-  color: var(--tinta-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: #b9c8e6;
+}
+
+.lucro-caixa-rotulo svg {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .lucro-caixa-valor {
   display: block;
-  margin-top: 0.15rem;
+  margin-top: 0.35rem;
   font-size: clamp(2.25rem, 5vw, 3.25rem);
-  font-weight: 700;
+  font-weight: 750;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--pago);
+  color: #fff;
 }
 
-.lucro-caixa-negativo .lucro-caixa-valor {
-  color: var(--atrasado);
+.lucro-caixa-sinal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(52 199 120 / 0.18);
+  color: #9ff0c3;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.lucro-caixa-negativo .lucro-caixa-sinal {
+  background: rgb(255 107 107 / 0.18);
+  color: #ffb4b4;
 }
 
 .conta-caixa {
   display: grid;
   grid-template-columns: auto auto;
-  gap: 0.15rem 1.25rem;
+  gap: 0.3rem 1.5rem;
   margin: 0;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
   font-size: 0.95rem;
 }
 
 .conta-caixa dt {
-  color: var(--tinta-3);
+  color: #b9c8e6;
 }
 
 .conta-caixa dd {
@@ -1996,21 +2126,35 @@ svg.seta {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: #fff;
 }
 
 .conta-caixa .resultado {
-  padding-top: 0.25rem;
-  border-top: 1px solid var(--tinta);
-  font-weight: 650;
-  color: var(--tinta);
+  padding-top: 0.35rem;
+  border-top: 1px solid rgb(255 255 255 / 0.3);
+  font-weight: 700;
+  color: #fff;
 }
 
-.painel-tres {
+.painel-tres,
+.painel-dois {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.25rem;
-  margin-bottom: 2.25rem;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  align-items: start;
 }
+
+.painel-dois {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.painel-dois .secao-cartao {
+  margin-bottom: 1.25rem;
+}
+
+
 
 .painel-tres .secao {
   margin: 0;
@@ -2018,38 +2162,75 @@ svg.seta {
 
 .alertas {
   list-style: none;
-  margin: 0 0 2rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.5rem;
 }
 
-.alertas li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.55rem 0.85rem;
-  border-radius: var(--raio);
-  background: var(--vencendo-fundo);
-}
-
-.alertas li.alerta-grave {
-  background: var(--atrasado-fundo);
-}
-
-.alertas li.alerta-info {
-  background: var(--andamento-fundo);
-}
-
-.alertas a {
+.alertas li a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--vencendo-forte);
+  border-radius: 12px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
   color: var(--tinta);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.alertas li a:hover {
+  border-color: #b8c7d8;
+  border-left-color: var(--vencendo-forte);
+}
+
+.alertas .alerta-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  background: var(--vencendo-fundo);
+  color: var(--vencendo);
+}
+
+.alertas .alerta-icone svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.alertas li.alerta-grave a,
+.alertas li.alerta-grave a:hover {
+  border-left-color: var(--atrasado);
+}
+
+.alertas li.alerta-grave .alerta-icone {
+  background: var(--atrasado-fundo);
+  color: var(--atrasado);
+}
+
+.alertas li.alerta-info a,
+.alertas li.alerta-info a:hover {
+  border-left-color: var(--azul);
+}
+
+.alertas li.alerta-info .alerta-icone {
+  background: var(--andamento-fundo);
+  color: var(--azul);
 }
 
 .alertas .cifra {
-  font-weight: 600;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.alertas svg.seta {
+  color: var(--tinta-3);
 }
 
 /* gráfico mês a mês */
@@ -2120,61 +2301,102 @@ svg.seta {
   fill: rgb(28 79 216 / 0.06);
 }
 
-/* ficha do serviço */
+/* ficha do serviço: etapas com círculos ligados por uma linha */
 .caminho {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35rem;
   list-style: none;
-  margin: 0 0 1.75rem;
-  padding: 0;
-  counter-reset: passo;
+  margin: 0 0 1.25rem;
+  padding: 1.15rem 0.75rem 1rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
 }
 
 .caminho-legenda {
   display: none;
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.5rem;
   font-size: 0.85rem;
   color: var(--tinta-2);
 }
 
 .caminho li {
+  position: relative;
   display: grid;
-  gap: 0.35rem;
+  justify-items: center;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0 0.25rem;
+  text-align: center;
   font-size: 0.8rem;
+  line-height: 1.3;
   color: var(--tinta-3);
 }
 
-.caminho li::before {
+/* linha que liga ao círculo anterior */
+.caminho li + li::before {
   content: "";
-  height: 4px;
-  border-radius: 2px;
+  position: absolute;
+  top: 1rem;
+  left: calc(-50% + 1.25rem);
+  right: calc(50% + 1.25rem);
+  height: 2px;
+  border-radius: 1px;
   background: var(--linha);
+}
+
+.caminho-marca {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid var(--linha-forte);
+  background: var(--folha);
+  color: var(--tinta-3);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.caminho-marca svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .caminho li.feito {
   color: var(--tinta-2);
 }
 
-.caminho li.feito::before {
+.caminho li.feito::before,
+.caminho li.atual::before {
+  background: var(--pago) !important;
+}
+
+.caminho li.feito .caminho-marca {
+  border-color: var(--pago);
   background: var(--pago);
+  color: #fff;
 }
 
 .caminho li.atual {
   color: var(--azul);
-  font-weight: 600;
+  font-weight: 650;
 }
 
-.caminho li.atual::before {
+.caminho li.atual .caminho-marca {
+  border-color: var(--azul);
   background: var(--azul);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--azul-claro);
 }
 
 .passo {
-  padding: 1.25rem 1.35rem;
-  margin-bottom: 2rem;
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.25rem;
   border: 1px solid #c7d6f6;
   border-left: 4px solid var(--azul);
-  border-radius: var(--raio);
+  border-radius: var(--raio-cartao);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
@@ -2217,6 +2439,16 @@ svg.seta {
 .passo-parado {
   border-left-color: var(--linha-forte);
   border-color: var(--linha);
+}
+
+.valores-servico dd.total {
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.valores-servico dd.positivo {
+  color: var(--pago);
 }
 
 .descricao {
@@ -2468,22 +2700,21 @@ svg.seta {
 
   .painel-tres {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
+    gap: 0;
+  }
+
+  .colunas {
+    gap: 0;
+  }
+
+  .painel-tres .secao {
+    margin-bottom: 1.25rem;
   }
 }
 
 @media (max-width: 68rem) {
   .ind-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ind-4 .indicador:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
-  }
-
-  .ind-4 .indicador:nth-child(n + 3) {
-    border-top: 1px solid var(--linha);
   }
 }
 
@@ -2636,33 +2867,44 @@ svg.seta {
   }
 
   .abas {
-    margin-top: -0.25rem;
-    margin-bottom: 1.35rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    margin-top: 0;
+    margin-bottom: 1.25rem;
+  }
+
+  .abas a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.3rem;
+    font-size: 0.76rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 
   .indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .indicadores {
+    gap: 0.6rem;
+  }
+
   .indicador {
-    padding: 0.75rem 0.75rem 0.8rem;
-  }
-
-  .indicador:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
-  }
-
-  .indicador:nth-child(n + 3) {
-    border-top: 1px solid var(--linha);
+    padding: 0.85rem 0.9rem 0.9rem;
   }
 
   .indicador-valor {
-    font-size: 1.1rem;
+    font-size: 1.12rem;
+    letter-spacing: -0.02em;
   }
 
-  .indicador-destaque .indicador-valor {
-    font-size: 1.25rem;
+  .secao-cartao {
+    padding: 1.1rem 1.1rem;
   }
 
   .campos-2 {
@@ -2701,13 +2943,26 @@ svg.seta {
   }
 
   .caminho {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.2rem;
+    padding: 0.85rem 0.5rem;
   }
 
   .caminho li,
   .caminho li.atual {
     font-size: 0;
+    gap: 0;
+  }
+
+  .caminho-marca,
+  .caminho li.atual .caminho-marca {
+    font-size: 0.75rem;
+  }
+
+  .lucro-caixa {
+    padding: 1.25rem;
+  }
+
+  .painel-dois {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .caminho-legenda {
@@ -2840,12 +3095,6 @@ svg.seta {
 
 .folha .com-marca > .linha {
   padding-left: 0.5rem;
-}
-
-.painel-dois {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: 0 2.25rem;
 }
 
 /* contas: as ações abertas ocupam a linha inteira */

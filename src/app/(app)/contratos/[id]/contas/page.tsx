@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarClock, CircleAlert, CircleCheck, Plus, ReceiptText } from "lucide-react";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, Indicadores, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { somarDias } from "@/dominio/calendario";
@@ -74,6 +75,7 @@ export default async function ContasAPagar({
         titulo={contrato.nome}
         acoes={
           <a href={`/contratos/${id}/contas?lancar=1#lancar`} className="botao botao-primario">
+            <Plus aria-hidden="true" />
             Lançar conta
           </a>
         }
@@ -88,14 +90,16 @@ export default async function ContasAPagar({
             centavos: soma(atrasadas),
             nota: atrasadas.length ? `${atrasadas.length} ${atrasadas.length === 1 ? "conta" : "contas"}` : "nenhuma",
             alerta: atrasadas.length > 0,
+            icone: <CircleAlert aria-hidden="true" />,
           },
           {
             rotulo: "Vencem em até 7 dias",
             centavos: soma(vencendo),
             nota: vencendo.length ? `${vencendo.length} ${vencendo.length === 1 ? "conta" : "contas"}` : "nenhuma",
+            icone: <CalendarClock aria-hidden="true" />,
           },
-          { rotulo: "Total a pagar", centavos: soma(abertas), nota: `${abertas.length} em aberto` },
-          { rotulo: "Pago este mês", centavos: pagoNoMes },
+          { rotulo: "Total a pagar", centavos: soma(abertas), nota: `${abertas.length} em aberto`, icone: <ReceiptText aria-hidden="true" /> },
+          { rotulo: "Pago este mês", centavos: pagoNoMes, icone: <CircleCheck aria-hidden="true" /> },
         ]}
       />
 
