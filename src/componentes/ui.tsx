@@ -203,9 +203,21 @@ export function Barra({ porcentagem }: { porcentagem: number }) {
 
 // ---------- lista vazia: diz o que fazer ----------
 
-export function Vazio({ titulo, children, acao }: { titulo: string; children?: React.ReactNode; acao?: React.ReactNode }) {
+export function Vazio({
+  titulo,
+  children,
+  acao,
+  icone,
+}: {
+  titulo: string;
+  children?: React.ReactNode;
+  acao?: React.ReactNode;
+  /** Ícone opcional acima do título (estado vazio dentro de um bloco). */
+  icone?: React.ReactNode;
+}) {
   return (
-    <div className="vazio">
+    <div className={`vazio ${icone ? "vazio-com-icone" : ""}`}>
+      {icone && <span className="vazio-icone">{icone}</span>}
       <strong>{titulo}</strong>
       {children && <p>{children}</p>}
       {acao}

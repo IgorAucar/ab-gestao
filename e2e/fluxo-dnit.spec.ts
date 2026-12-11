@@ -118,7 +118,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Carol vê o serviço em 'Aguardando orçamento' e informa o orçamento", async () => {
     await entrar(page, "carol@ab.com", SENHAS.carol, "Carol");
-    await page.getByRole("link", { name: "nº 1 · Troca de telhado" }).click();
+    await page.getByRole("link", { name: /nº 1\s*Troca de telhado/ }).click();
     await passo(page).getByLabel("Valor total do orçamento (R$)").fill("7.000,00");
     await passo(page).getByRole("button", { name: "Registrar orçamento" }).click();
     await expect(cabecalho(page)).toContainText("Aguardando aprovação");

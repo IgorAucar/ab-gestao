@@ -1,51 +1,56 @@
 /* =====================================================================
-   AB Gestão — base visual
-   Ideia: um livro-caixa de obra. Linhas finas em vez de caixas, números
-   alinhados (tabulares) e uma peça marcante: a régua do contrato
-   (limite → cobrado → em montagem → saldo).
-   Cores combinadas com o cliente: tons de azul; verde pago, amarelo
-   vencendo, vermelho atrasado, azul em andamento.
+   AB Gestão — base visual (referência: sistema BCV)
+   - Fundo cinza-azulado; o conteúdo importante fica em blocos brancos de
+     cantos arredondados (.cartao), com ícone no título.
+   - Menu azul-marinho da AB: lateral no computador, abas no rodapé do celular.
+   - Fonte Inter; títulos fortes; números alinhados (tabulares).
+   - Cores combinadas com o cliente: tons de azul; verde pago, amarelo
+     vencendo, vermelho atrasado, azul em andamento.
    ===================================================================== */
 
 :root {
-  /* tinta e papel */
-  --tinta: #13233f;
-  --tinta-2: #3c4c66;
-  --tinta-3: #66748a;
-  --papel: #f2f5f9;
+  /* texto e fundos */
+  --tinta: #0f1b2d;
+  --tinta-2: #44546a;
+  --tinta-3: #5b6573;
+  --papel: #eff3f7;
   --folha: #ffffff;
-  --linha: #d8e0ea;
-  --linha-forte: #b9c6d6;
+  --linha: #e1e6ec;
+  --linha-forte: #c9d3de;
 
   /* azul AB */
   --azul: #1c4fd8;
-  --azul-escuro: #12306f;
-  --azul-claro: #e4ecfb;
+  --azul-forte: #1641b4;
+  --azul-escuro: #0f2a5c;
+  --azul-claro: #e7eefc;
   --azul-foco: #5b8cff;
 
   /* status */
   --pago: #157347;
-  --pago-fundo: #e2f3ea;
-  --vencendo: #9a5b00;
-  --vencendo-fundo: #fdf0d5;
+  --pago-fundo: #e5f4ec;
+  --vencendo: #8a5300;
+  --vencendo-fundo: #fff1d5;
   --vencendo-forte: #d99000;
   --atrasado: #b42318;
-  --atrasado-fundo: #fde7e4;
+  --atrasado-fundo: #fdecea;
   --andamento: #1c4fd8;
-  --andamento-fundo: #e4ecfb;
-  --neutro: #4b5870;
-  --neutro-fundo: #e8edf3;
+  --andamento-fundo: #e7eefc;
+  --neutro: #46566a;
+  --neutro-fundo: #edf1f5;
 
   /* régua do contrato */
-  --regua-cobrado: #12306f;
+  --regua-cobrado: #0f2a5c;
   --regua-montagem: #6f95f0;
   --regua-saldo: #dfe6f0;
 
-  --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
-  --raio: 6px;
-  --raio-pequeno: 4px;
-  --lateral: 15.5rem;
-  --sombra: 0 1px 2px rgb(19 35 63 / 0.06), 0 1px 1px rgb(19 35 63 / 0.04);
+  --fonte: "Inter Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --raio: 12px;
+  --raio-pequeno: 8px;
+  --raio-cartao: 16px;
+  --lateral: 16rem;
+  --abas-altura: 4.1rem;
+  --sombra: 0 1px 2px rgb(15 27 45 / 0.04), 0 2px 8px rgb(15 27 45 / 0.03);
+  --sombra-flutuante: 0 12px 32px rgb(15 27 45 / 0.16), 0 2px 6px rgb(15 27 45 / 0.06);
 }
 
 /* ---------------------------------------------------------------------
@@ -64,7 +69,7 @@ html {
 body {
   margin: 0;
   font-family: var(--fonte);
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: var(--tinta);
   background: var(--papel);
@@ -76,16 +81,20 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 h1 {
-  font-size: 1.6rem;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 h2 {
-  font-size: 1.125rem;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
 }
 
 h3 {
@@ -180,22 +189,24 @@ code {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.25rem 0.85rem 1rem;
+  gap: 1.5rem;
+  padding: 1.35rem 0.9rem 1rem;
   background: var(--azul-escuro);
-  color: #dbe5f7;
+  color: #c9d6ee;
   overflow-y: auto;
 }
 
 .marca-ab {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0 0.4rem;
+  gap: 0.7rem;
+  padding: 0 0.35rem;
   color: #fff;
   text-decoration: none;
-  font-weight: 650;
-  line-height: 1.15;
+  font-weight: 750;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .marca-ab:hover {
@@ -206,32 +217,34 @@ code {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--raio);
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
   background: #fff;
   color: var(--azul-escuro);
   font-weight: 800;
-  font-size: 0.95rem;
-  letter-spacing: -0.02em;
+  font-size: 1rem;
+  letter-spacing: -0.03em;
 }
 
 .marca-ab small {
   display: block;
+  margin-top: 0.15rem;
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  letter-spacing: 0;
   color: #9fb3d9;
 }
 
 .nav {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.15rem;
 }
 
 .nav-titulo {
-  margin: 0.9rem 0 0.3rem;
-  padding: 0 0.6rem;
-  font-size: 0.78rem;
+  margin: 0.85rem 0 0.35rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #8ea4cf;
 }
@@ -239,45 +252,63 @@ code {
 .nav a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2.35rem;
-  padding: 0.35rem 0.6rem;
-  border-radius: var(--raio);
-  color: #dbe5f7;
+  gap: 0.7rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  color: #c9d6ee;
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.93rem;
+  font-weight: 500;
+}
+
+.nav-icone {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.nav-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav a:hover {
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(255 255 255 / 0.08);
   color: #fff;
 }
 
 .nav a[aria-current="page"] {
-  background: rgb(255 255 255 / 0.13);
+  background: var(--azul);
   color: #fff;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 #fff;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.18);
 }
 
 .nav .nav-sub {
-  min-height: 2.05rem;
-  padding-left: 1.35rem;
-  font-size: 0.9rem;
-  color: #b9c8e6;
+  min-height: 2.3rem;
+  padding-left: 1.6rem;
+  font-size: 0.88rem;
+}
+
+.nav .nav-sub .nav-icone {
+  width: 1rem;
+  height: 1rem;
 }
 
 .contador {
   display: inline-grid;
   place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
+  min-width: 1.3rem;
+  height: 1.3rem;
   padding: 0 0.35rem;
   border-radius: 999px;
   background: var(--vencendo-forte);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -288,25 +319,72 @@ code {
 
 .lateral-rodape {
   margin-top: auto;
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.85rem 0.6rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 0.35rem 0;
   border-top: 1px solid rgb(255 255 255 / 0.12);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
-.lateral-rodape strong {
+.iniciais {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.rodape-nome {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.rodape-nome strong {
   color: #fff;
   font-weight: 600;
 }
 
-.lateral-rodape .botao-texto {
-  justify-self: start;
-  /* área de toque confortável no celular */
-  min-height: 2.75rem;
-  padding: 0 0.1rem;
-  margin-top: 0.1rem;
-  color: #b9c8e6;
+.rodape-nome span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #9fb3d9;
+  font-size: 0.78rem;
+}
+
+.botao-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.botao-icone:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.botao-icone svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.abas-movel {
+  display: none;
 }
 
 /* aviso de "salvo" fixo no canto */
@@ -327,7 +405,7 @@ code {
   gap: 0.6rem;
   margin: 0;
   padding: 0.7rem 0.6rem 0.7rem 0.9rem;
-  border-radius: 8px;
+  border-radius: var(--raio);
   background: var(--tinta);
   color: #fff;
   font-weight: 500;
@@ -403,8 +481,46 @@ a.linha:hover .seta {
 
 .conteudo {
   width: 100%;
-  max-width: 74rem;
-  padding: 1.75rem 2.25rem 4rem;
+  max-width: 76rem;
+  padding: 2rem 2.5rem 4rem;
+}
+
+/* bloco branco (referência BCV): o que importa fica dentro dele */
+.cartao {
+  min-width: 0;
+  padding: 1.5rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+}
+
+.cartao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid var(--linha);
+}
+
+.cartao-topo h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cartao-topo h2 svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--azul);
+  flex: none;
+}
+
+.cartao .lista > li:last-child {
+  border-bottom: 0;
 }
 
 /* ---------------------------------------------------------------------
@@ -926,10 +1042,10 @@ a.linha:hover .linha-titulo {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--raio-pequeno);
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
   line-height: 1.45;
   white-space: nowrap;
 }
@@ -1003,27 +1119,34 @@ a.linha:hover .linha-titulo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  min-height: 2.6rem;
-  padding: 0.5rem 1rem;
+  gap: 0.5rem;
+  min-height: 2.85rem;
+  padding: 0.55rem 1.1rem;
   border: 1px solid transparent;
   border-radius: var(--raio);
   font: inherit;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
 
+.botao svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
 .botao-primario {
   background: var(--azul);
   color: #fff;
+  box-shadow: 0 3px 8px rgb(28 79 216 / 0.22);
 }
 
 .botao-primario:hover {
-  background: #1641b4;
+  background: var(--azul-forte);
   color: #fff;
 }
 
@@ -1034,7 +1157,8 @@ a.linha:hover .linha-titulo {
 }
 
 .botao-secundario:hover {
-  border-color: var(--tinta-3);
+  border-color: #9fb2c6;
+  background: #f8fafc;
   color: var(--tinta);
 }
 
@@ -1049,8 +1173,9 @@ a.linha:hover .linha-titulo {
 }
 
 .botao-pequeno {
-  min-height: 2.1rem;
-  padding: 0.3rem 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 10px;
   font-size: 0.875rem;
 }
 
@@ -1132,10 +1257,10 @@ input,
 select,
 textarea {
   width: 100%;
-  min-height: 2.6rem;
-  padding: 0.5rem 0.7rem;
+  min-height: 2.9rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--linha-forte);
-  border-radius: var(--raio);
+  border-radius: 10px;
   background: var(--folha);
   color: var(--tinta);
   font: inherit;
@@ -1437,6 +1562,27 @@ input:disabled {
   color: var(--tinta-3);
 }
 
+.vazio-com-icone {
+  justify-items: center;
+  text-align: center;
+  padding: 1.75rem 1rem;
+}
+
+.vazio-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--pago-fundo);
+  color: var(--pago);
+}
+
+.vazio-icone svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
 .tela-erro {
   display: grid;
   gap: 0.75rem;
@@ -1450,42 +1596,355 @@ input:disabled {
    --------------------------------------------------------------------- */
 
 /* início */
-.inicio-saudacao {
-  margin-bottom: 1.75rem;
+.inicio-cabecalho {
+  align-items: center;
+  margin-bottom: 1.5rem;
 }
 
-.inicio-saudacao p {
-  margin-top: 0.3rem;
+.inicio-data {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--azul);
+}
+
+.inicio-estreito {
+  max-width: 44rem;
+}
+
+/* números do dia: blocos clicáveis com ícone */
+.inicio-numeros {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.numero-dia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "icone rotulo"
+    "valor valor"
+    "nota nota";
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+  padding: 1.15rem 1.25rem;
+  color: var(--tinta);
+  text-decoration: none;
+  border-top: 3px solid var(--azul);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.numero-dia:hover {
+  color: var(--tinta);
+  border-color: #b8c7d8;
+  border-top-color: var(--azul);
+  box-shadow: 0 8px 20px rgb(15 27 45 / 0.07);
+}
+
+.numero-icone {
+  grid-area: icone;
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+.numero-icone svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.numero-rotulo {
+  grid-area: rotulo;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--tinta-2);
+}
+
+.numero-valor {
+  grid-area: valor;
+  margin-top: 0.35rem;
+  font-size: 1.85rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.numero-nota {
+  grid-area: nota;
+  font-size: 0.8rem;
   color: var(--tinta-3);
 }
 
-.contrato-linha {
+.numero-alerta {
+  border-top-color: var(--atrasado);
+}
+
+.numero-alerta:hover {
+  border-top-color: var(--atrasado);
+}
+
+.numero-alerta .numero-icone {
+  background: var(--atrasado-fundo);
+  color: var(--atrasado);
+}
+
+.numero-alerta .numero-valor {
+  color: var(--atrasado);
+}
+
+.numero-atencao {
+  border-top-color: var(--vencendo-forte);
+}
+
+.numero-atencao:hover {
+  border-top-color: var(--vencendo-forte);
+}
+
+.numero-atencao .numero-icone {
+  background: var(--vencendo-fundo);
+  color: var(--vencendo);
+}
+
+.numero-ok {
+  border-top-color: var(--pago);
+}
+
+.numero-ok:hover {
+  border-top-color: var(--pago);
+}
+
+.numero-ok .numero-icone {
+  background: var(--pago-fundo);
+  color: var(--pago);
+}
+
+.inicio-grade {
   display: grid;
-  gap: 0.8rem;
-  padding: 1.1rem 0 1.25rem;
-  color: inherit;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-bottom: 2rem;
+}
+
+.inicio-grade .grupo {
+  margin-top: 0.9rem;
+}
+
+/* linha de serviço: número, título e seta */
+.linha-servico {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem 0.8rem;
+  padding: 0.75rem 0;
+}
+
+.numero-servico {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.1rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta-2);
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+a.linha-servico:hover .numero-servico {
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+svg.seta {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* contratos */
+.secao-titulo-solto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.secao-titulo-solto h2 {
+  font-size: 1.25rem;
+}
+
+.contratos-grade {
+  display: grid;
+  gap: 1rem;
+}
+
+/* contrato do ADMIN: o bloco escuro em destaque (saldo + régua) */
+.cartao-contrato {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.6rem 1.75rem;
+  border: 0;
+  background: linear-gradient(115deg, var(--azul-escuro), #173f86);
+  color: #dbe5f7;
+  box-shadow: 0 12px 30px rgb(15 42 92 / 0.18);
+}
+
+.contrato-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.cartao-contrato h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.contrato-orgao {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: #a9bce0;
+}
+
+.contrato-saldo {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+
+.contrato-saldo span {
+  font-size: 0.8rem;
+  color: #a9bce0;
+}
+
+.contrato-saldo strong {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+
+.cartao-contrato .regua-barra {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: none;
+}
+
+.cartao-contrato .regua-cobrado {
+  background: #fff;
+}
+
+.cartao-contrato .regua-montagem {
+  background: repeating-linear-gradient(135deg, #8fb0ff 0 6px, #6f95f0 6px 12px);
+}
+
+.cartao-contrato .regua-legenda dt {
+  color: #a9bce0;
+}
+
+.cartao-contrato .regua-legenda dd {
+  color: #fff;
+}
+
+.cartao-contrato .regua-legenda .i-cobrado {
+  background: #fff;
+}
+
+.cartao-contrato .regua-legenda .i-saldo {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+
+.contrato-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.contrato-atalhos a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 550;
   text-decoration: none;
 }
 
-.contrato-linha + .contrato-linha {
-  border-top: 1px solid var(--linha);
+.contrato-atalhos a:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
 }
 
-.contrato-linha-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
+.contrato-atalhos svg {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
-.contrato-linha-topo h3 {
-  font-size: 1.15rem;
+/* contrato para quem não vê o financeiro */
+.contrato-simples {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  color: var(--tinta);
+  text-decoration: none;
 }
 
-a.contrato-linha:hover h3 {
+.contrato-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 10px;
+  background: var(--azul-claro);
   color: var(--azul);
-  text-decoration: underline;
+}
+
+.contrato-icone svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.contrato-simples strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.contrato-simples:hover {
+  color: var(--tinta);
+  border-color: #b8c7d8;
+}
+
+.contrato-simples:hover .seta {
+  color: var(--azul);
 }
 
 /* painel financeiro: o número principal */
@@ -1989,6 +2448,16 @@ a.contrato-linha:hover h3 {
    celular e telas médias
    --------------------------------------------------------------------- */
 @media (max-width: 68rem) {
+  .inicio-numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 68rem) {
   .colunas {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2034,81 +2503,122 @@ a.contrato-linha:hover h3 {
     z-index: 20;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.55rem 0.75rem 0.55rem 1rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.6rem 0.6rem 1rem;
     background: var(--azul-escuro);
-    color: #fff;
+    color: #dbe5f7;
+    box-shadow: 0 3px 14px rgb(15 42 92 / 0.18);
   }
 
   .barra-movel .marca-ab {
     padding: 0;
-    margin-right: auto;
   }
 
   .barra-movel .selo {
-    width: 2rem;
-    height: 2rem;
+    width: 2.25rem;
+    height: 2.25rem;
     font-size: 0.85rem;
+    border-radius: 10px;
   }
 
-  .barra-movel-lembretes {
-    display: inline-flex;
+  .abas-movel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
+    background: var(--azul-escuro);
+    box-shadow: 0 -2px 14px rgb(15 27 45 / 0.18);
+  }
+
+  .abas-movel > a,
+  .abas-mais > summary {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 2.5rem;
-    padding: 0 0.6rem;
-    border-radius: var(--raio);
-    color: #fff;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 3.4rem;
+    padding: 0.2rem 0.1rem;
+    color: #b9c8e6;
+    font-size: 0.7rem;
+    font-weight: 500;
     text-decoration: none;
-    font-size: 0.925rem;
-  }
-
-  .menu-movel > summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    min-height: 2.5rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(255 255 255 / 0.25);
-    border-radius: var(--raio);
     list-style: none;
     cursor: pointer;
-    font-size: 0.925rem;
-    font-weight: 600;
   }
 
-  .menu-movel > summary::-webkit-details-marker {
+  .abas-mais > summary::-webkit-details-marker {
     display: none;
   }
 
-  .menu-movel > summary i {
+  .aba-icone {
+    position: relative;
     display: grid;
-    gap: 3px;
-    width: 1rem;
+    place-items: center;
+    width: 3.25rem;
+    height: 1.9rem;
+    border-radius: 999px;
   }
 
-  .menu-movel > summary i span {
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
+  .aba-icone svg {
+    width: 1.3rem;
+    height: 1.3rem;
   }
 
-  .menu-movel-painel {
+  .aba-icone .contador {
+    position: absolute;
+    top: -0.2rem;
+    right: 0.2rem;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.65rem;
+  }
+
+  .abas-movel > a[aria-current="page"],
+  .abas-mais[open] > summary {
+    color: #fff;
+    font-weight: 650;
+  }
+
+  .abas-movel > a[aria-current="page"] .aba-icone,
+  .abas-mais[open] > summary .aba-icone {
+    background: var(--azul);
+  }
+
+  .abas-mais-painel {
     position: fixed;
-    inset: 3.6rem 0 auto 0;
-    max-height: calc(100vh - 3.6rem);
+    left: 0;
+    right: 0;
+    bottom: calc(var(--abas-altura) + env(safe-area-inset-bottom));
+    max-height: min(75vh, 36rem);
     overflow-y: auto;
-    padding: 0.5rem 0.85rem 1rem;
+    padding: 1rem 0.85rem 1.1rem;
+    border-radius: 18px 18px 0 0;
     background: var(--azul-escuro);
-    box-shadow: 0 12px 24px rgb(19 35 63 / 0.25);
+    box-shadow: 0 -12px 32px rgb(15 27 45 / 0.3);
+    color: #c9d6ee;
   }
 
-  .menu-movel-painel .lateral-rodape {
-    margin-top: 0.75rem;
+  .abas-mais-painel .lateral-rodape {
+    margin-top: 1rem;
+  }
+
+  .avisos-fixos {
+    bottom: calc(var(--abas-altura) + 0.75rem + env(safe-area-inset-bottom)) !important;
   }
 
   .conteudo {
-    padding: 1.25rem 1rem 3.5rem;
+    padding: 1.35rem 1rem calc(var(--abas-altura) + 2rem + env(safe-area-inset-bottom));
+  }
+
+  .cartao {
+    padding: 1.15rem;
   }
 
   .cabecalho {
@@ -2229,6 +2739,40 @@ a.contrato-linha:hover h3 {
 }
 
 @media (max-width: 30rem) {
+  .inicio-numeros {
+    gap: 0.6rem;
+  }
+
+  .numero-dia {
+    padding: 0.9rem 0.95rem;
+  }
+
+  .numero-valor {
+    font-size: 1.45rem;
+  }
+
+  .numero-valor.numero-dinheiro {
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  .cartao-contrato {
+    padding: 1.25rem;
+  }
+
+  .contrato-saldo {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .contrato-atalhos a {
+    flex: 1 1 100%;
+  }
+
+  a.linha.linha-servico {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   .linha {
     grid-template-columns: minmax(0, 1fr);
   }

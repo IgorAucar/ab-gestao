@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avisos } from "@/componentes/Avisos";
-import { MenuMovel, Navegacao, type GrupoNav } from "@/componentes/Navegacao";
+import { AbasMovel, Navegacao, type GrupoNav, type ItemNav } from "@/componentes/Navegacao";
+import { LogOut } from "lucide-react";
 import { NOMES_PAPEIS, pode } from "@/dominio/permissoes";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { listarContratos } from "@/nucleo/contratos";
@@ -8,6 +9,11 @@ import { contarLembretes } from "@/nucleo/lembretes";
 import { sair } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+function iniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+}
 
 function Marca() {
   return (
@@ -35,8 +41,13 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const grupos: GrupoNav[] = [
     {
       itens: [
-        { nome: "Início", href: "/" },
-        { nome: "Lembretes", href: "/lembretes", contador: { total: avisos.total, alerta: avisos.atrasadas > 0 } },
+        { nome: "Início", href: "/", icone: "inicio" },
+        {
+          nome: "Lembretes",
+          href: "/lembretes",
+          icone: "lembretes",
+          contador: { total: avisos.total, alerta: avisos.atrasadas > 0 },
+        },
       ],
     },
   ];
@@ -45,34 +56,63 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     grupos.push({
       titulo: "Contratos",
       itens: ativos.flatMap((c) => [
-        { nome: c.ativo ? c.nome : `${c.nome} (encerrado)`, href: `/contratos/${c.id}`, prefixo: false },
+        {
+          nome: c.ativo ? c.nome : `${c.nome} (encerrado)`,
+          href: `/contratos/${c.id}`,
+          icone: "contrato" as const,
+          prefixo: false,
+        },
         ...(ehAdmin
           ? [
-              { nome: "Contas a pagar", href: `/contratos/${c.id}/contas`, sub: true },
-              { nome: "Painel financeiro", href: `/contratos/${c.id}/painel`, sub: true },
+              { nome: "Contas a pagar", href: `/contratos/${c.id}/contas`, icone: "contas" as const, sub: true },
+              { nome: "Painel financeiro", href: `/contratos/${c.id}/painel`, icone: "painel" as const, sub: true },
             ]
           : []),
       ]),
     });
   }
-  const gestao = [
-    ...(pode(usuario.papel, "equipe.ver") ? [{ nome: "Equipe", href: "/equipe" }] : []),
+  const gestao: ItemNav[] = [
+    ...(pode(usuario.papel, "equipe.ver") ? [{ nome: "Equipe", href: "/equipe", icone: "equipe" as const }] : []),
     ...(pode(usuario.papel, "usuarios.gerenciar")
       ? [
-          { nome: "WhatsApp", href: "/whatsapp" },
-          { nome: "Usuários", href: "/usuarios" },
+          { nome: "WhatsApp", href: "/whatsapp", icone: "whatsapp" as const },
+          { nome: "Usuários", href: "/usuarios", icone: "usuarios" as const },
         ]
       : []),
   ];
   if (gestao.length) grupos.push({ titulo: "Gestão", itens: gestao });
 
+  // Abas do celular: o que mais se usa, até 4; o resto fica em "Mais".
+  const principal = ativos.find((c) => c.ativo);
+  const abas: ItemNav[] = [
+    { nome: "Início", href: "/", icone: "inicio" },
+    ...(principal ? [{ nome: "Serviços", href: `/contratos/${principal.id}`, icone: "contrato" as const }] : []),
+    ...(principal && ehAdmin
+      ? [{ nome: "Contas", href: `/contratos/${principal.id}/contas`, icone: "contas" as const }]
+      : pode(usuario.papel, "equipe.ver")
+        ? [{ nome: "Equipe", href: "/equipe", icone: "equipe" as const }]
+        : []),
+    {
+      nome: "Lembretes",
+      curto: "Avisos",
+      href: "/lembretes",
+      icone: "lembretes",
+      contador: { total: avisos.total, alerta: avisos.atrasadas > 0 },
+    },
+  ];
+
   const rodape = (
     <div className="lateral-rodape">
-      <strong>{usuario.nome}</strong>
-      <span>{NOMES_PAPEIS[usuario.papel]}</span>
+      <span className="iniciais" aria-hidden="true">
+        {iniciais(usuario.nome)}
+      </span>
+      <span className="rodape-nome">
+        <strong>{usuario.nome}</strong>
+        <span>{NOMES_PAPEIS[usuario.papel]}</span>
+      </span>
       <form action={sair}>
-        <button type="submit" className="botao-texto">
-          Sair
+        <button type="submit" className="botao-icone" title="Sair" aria-label="Sair">
+          <LogOut aria-hidden="true" />
         </button>
       </form>
     </div>
@@ -88,25 +128,20 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
       <header className="barra-movel">
         <Marca />
-        <Link
-          href="/lembretes"
-          className="barra-movel-lembretes"
-          aria-label={`Lembretes: ${avisos.total} vencimento(s) nos próximos 7 dias`}
-        >
-          Lembretes
-          {avisos.total > 0 && (
-            <span className={`contador ${avisos.atrasadas > 0 ? "contador-alerta" : ""}`}>{avisos.total}</span>
-          )}
-        </Link>
-        <MenuMovel>
-          <Navegacao grupos={grupos} />
-          {rodape}
-        </MenuMovel>
+        <form action={sair}>
+          <button type="submit" className="botao-icone" title="Sair" aria-label="Sair">
+            <LogOut aria-hidden="true" />
+          </button>
+        </form>
       </header>
 
       <main className="conteudo" id="conteudo">
         {children}
       </main>
+      <AbasMovel abas={abas}>
+        <Navegacao grupos={grupos} />
+        {rodape}
+      </AbasMovel>
       <Avisos />
     </div>
   );
