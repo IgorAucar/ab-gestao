@@ -56,7 +56,7 @@ function NumerosDoDia({ itens }: { itens: Numero[] }) {
             <n.icone aria-hidden="true" />
           </span>
           <span className="numero-rotulo">{n.rotulo}</span>
-          <strong className={`numero-valor ${n.valor.startsWith("R$") ? "numero-dinheiro" : ""}`}>{n.valor}</strong>
+          <strong className="numero-valor">{n.valor}</strong>
           {n.nota && <span className="numero-nota">{n.nota}</span>}
         </Link>
       ))}

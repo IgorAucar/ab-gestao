@@ -208,7 +208,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.getByRole("link", { name: "Este mês", exact: true })).toHaveAttribute("aria-current", "page");
     // Recebido R$ 80.000 − pago R$ 3.200 (telhas) = R$ 76.800
     await expect(page.locator(".lucro-caixa")).toContainText("R$ 76.800,00");
-    await expect(page.locator(".grafico svg")).toBeVisible();
+    await expect(page.getByRole("img", { name: /Recebido e pago por mês/ })).toBeVisible();
     await page.screenshot({ path: "test-results/telas/painel-financeiro.png", fullPage: true });
 
     const [download] = await Promise.all([

@@ -38,19 +38,19 @@ function TabelaServicos({ lista }: { lista: ServicoLucro[] }) {
         <tbody>
           {lista.map((s) => (
             <tr key={s.id}>
-              <td>
+              <td data-rotulo="Serviço">
                 <Link href={`/servicos/${s.id}`}>
                   nº {s.numero} · {s.titulo}
                 </Link>
                 {s.temEstimativa && <span className="suave"> *</span>}
               </td>
-              <td className="direita">
+              <td data-rotulo="Valor final" className="direita">
                 <Valor centavos={s.valorFinal} />
               </td>
-              <td className="direita">
+              <td data-rotulo="Custo" className="direita">
                 <Valor centavos={s.custo} />
               </td>
-              <td className={`direita ${s.lucro < 0 ? "negativo" : ""}`}>
+              <td data-rotulo="Lucro" className={`direita ${s.lucro < 0 ? "negativo" : ""}`}>
                 <Valor centavos={s.lucro} />
               </td>
             </tr>
@@ -137,7 +137,7 @@ export default async function PainelFinanceiro({
       />
       <AbasContrato id={id} papel={ator.papel} atual="painel" />
 
-      <nav className="filtros filtros-rolagem" aria-label="Período" style={{ marginBottom: "1.5rem" }}>
+      <nav className="filtros filtros-rolagem esp-abaixo-6" aria-label="Período">
         {(Object.keys(NOMES_PERIODO) as ChavePeriodo[]).map((k) => (
           <Link key={k} href={`/contratos/${id}/painel?periodo=${k}`} aria-current={k === p.periodo.chave ? "page" : undefined}>
             {NOMES_PERIODO[k]}
@@ -264,7 +264,7 @@ export default async function PainelFinanceiro({
         </Secao>
 
         <Secao titulo="Contrato" icone={<ClipboardList aria-hidden="true" />}>
-          <div style={{ paddingTop: "0.75rem" }}>
+          <div className="esp-dentro-acima-3">
             <Regua limite={n.limite} cobrado={n.faturado} emMontagem={n.emMedicao} saldo={n.saldo} />
           </div>
           <p className="secao-nota">
@@ -293,17 +293,17 @@ export default async function PainelFinanceiro({
               <tbody>
                 {p.meses.map((m) => (
                   <tr key={m.mes}>
-                    <td>{m.nome}</td>
-                    <td className="direita">
+                    <td data-rotulo="Mês">{m.nome}</td>
+                    <td data-rotulo="Cobrado" className="direita">
                       <Valor centavos={m.cobrado} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Recebido" className="direita">
                       <Valor centavos={m.recebido} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Pago" className="direita">
                       <Valor centavos={m.pago} />
                     </td>
-                    <td className={`direita ${m.lucroCaixa < 0 ? "negativo" : ""}`}>
+                    <td data-rotulo="Lucro no caixa" className={`direita ${m.lucroCaixa < 0 ? "negativo" : ""}`}>
                       <Valor centavos={m.lucroCaixa} />
                     </td>
                   </tr>
@@ -330,18 +330,18 @@ export default async function PainelFinanceiro({
               <tbody>
                 {g.porCategoria.map((c) => (
                   <tr key={c.categoria}>
-                    <td>
+                    <td data-rotulo="Tipo">
                       {c.nome}
                       {g.pago > 0 && (
-                        <span style={{ display: "block", maxWidth: "16rem", marginTop: "0.3rem" }}>
+                        <span className="barra-categoria">
                           <Barra porcentagem={(c.pago / g.pago) * 100} />
                         </span>
                       )}
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Pago no período" className="direita">
                       <Valor centavos={c.pago} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="A pagar" className="direita">
                       <Valor centavos={c.aPagar} />
                     </td>
                   </tr>

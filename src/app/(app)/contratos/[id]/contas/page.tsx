@@ -103,7 +103,7 @@ export default async function ContasAPagar({
         ]}
       />
 
-      <details id="lancar" className="abrir abrir-painel" open={todas.length === 0 || Boolean(busca.lancar)} style={{ marginBottom: "2rem" }}>
+      <details id="lancar" className="abrir abrir-painel esp-abaixo-8" open={todas.length === 0 || Boolean(busca.lancar)}>
         <summary>Lançar conta a pagar</summary>
         <Formulario acao={novaConta} botao="Lançar conta" limparAoSalvar>
           <input type="hidden" name="contratoId" value={id} />
@@ -116,7 +116,7 @@ export default async function ContasAPagar({
       </details>
 
       <section className="secao">
-        <div className="secao-topo" style={{ alignItems: "center" }}>
+        <div className="secao-topo alinhar-centro">
           <nav className="filtros" aria-label="Situação">
             {FILTROS.map((f) => (
               <Link key={f.chave} href={linkFiltro(f.chave, categoria)} aria-current={f.chave === filtro ? "page" : undefined}>
@@ -128,7 +128,7 @@ export default async function ContasAPagar({
             {lista.length} {lista.length === 1 ? "conta" : "contas"}
           </span>
         </div>
-        <nav className="filtros filtros-rolagem" aria-label="Categoria" style={{ margin: "0.75rem 0" }}>
+        <nav className="filtros filtros-rolagem esp-vertical-3" aria-label="Categoria">
           <Link href={linkFiltro(filtro)} aria-current={!categoria ? "page" : undefined}>
             Todas as categorias
           </Link>

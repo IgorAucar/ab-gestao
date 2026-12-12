@@ -1,5 +1,6 @@
 // Peças visuais compartilhadas, sem estado (server components).
 import Link from "next/link";
+import { Wallet } from "lucide-react";
 import { COR_STATUS, NOMES_STATUS, type StatusServico } from "@/dominio/servico";
 import { formatarCentavos } from "@/lib/dinheiro";
 
@@ -116,13 +117,15 @@ export function Indicadores({ itens, rotulo }: { itens: ItemIndicador[]; rotulo?
           className={`indicador ${i.destaque ? "indicador-destaque" : ""} ${i.alerta ? "indicador-alerta" : ""}`}
         >
           <dt className="indicador-rotulo">
-            {i.icone && <span className="indicador-icone">{i.icone}</span>}
-            {i.rotulo}
+            <span className="indicador-icone" aria-hidden="true">
+              {i.icone ?? <Wallet />}
+            </span>
+            <span className="indicador-rotulo-texto">{i.rotulo}</span>
           </dt>
-          <dd className="indicador-valor" style={{ margin: 0 }}>
+          <dd className="indicador-valor">
             {formatarCentavos(i.centavos)}
           </dd>
-          {i.nota && <dd className="indicador-nota" style={{ margin: 0 }}>{i.nota}</dd>}
+          {i.nota && <dd className="indicador-nota">{i.nota}</dd>}
         </div>
       ))}
     </dl>

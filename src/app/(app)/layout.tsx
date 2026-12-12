@@ -19,7 +19,8 @@ function Marca() {
   return (
     <Link href="/" className="marca-ab">
       <span className="selo" aria-hidden="true">
-        AB
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marca/capacete-branco.png" alt="" width={26} height={27} />
       </span>
       <span>
         AB Gestão

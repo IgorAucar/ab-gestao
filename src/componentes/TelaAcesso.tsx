@@ -3,20 +3,16 @@ export function TelaAcesso({ children }: { children: React.ReactNode }) {
   return (
     <main className="tela-acesso">
       <section className="acesso-lado">
-        <div className="marca-ab">
-          <span className="selo" aria-hidden="true">
-            AB
-          </span>
-          <span>
-            AB Gestão
-            <small>Manutenções e Reformas</small>
-          </span>
+        <div className="acesso-marca">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/logo-completa-branca.png" alt="A B Manutenção e Reforma" className="acesso-logo" width={621} height={539} />
+          <p className="acesso-sistema">AB Gestão</p>
         </div>
         <h2>Serviços, medições e contas de cada contrato, num lugar só.</h2>
         <div className="acesso-regua regua" aria-hidden="true">
           <div className="regua-barra">
-            <span className="regua-cobrado" style={{ width: "46%" }} />
-            <span className="regua-montagem" style={{ width: "12%" }} />
+            <span className="regua-cobrado regua-demo-cobrado" />
+            <span className="regua-montagem regua-demo-montagem" />
           </div>
           <dl className="regua-legenda">
             <div>

@@ -168,7 +168,7 @@ export default async function FichaServico({
           </>
         }
         meta={
-          <span className="cabecalho-servico" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", alignItems: "center" }}>
+          <span className="cabecalho-servico">
             <EtiquetaStatus status={s.status} />
             <span>{s.local}</span>
             <span>
@@ -406,7 +406,7 @@ export default async function FichaServico({
             )}
 
             {s.custosAnteriores.length > 0 && (
-              <details className="abrir" style={{ marginTop: "0.5rem" }}>
+              <details className="abrir esp-acima-2">
                 <summary>Custos substituídos ou retirados ({s.custosAnteriores.length})</summary>
                 <ul className="lista">
                   {s.custosAnteriores.map((c) => (
@@ -444,12 +444,12 @@ export default async function FichaServico({
                     <tbody>
                       {s.contas.map((c) => (
                         <tr key={c.id}>
-                          <td>{c.descricao}</td>
-                          <td>{dataCurta(c.vencimento)}</td>
-                          <td className="direita">
+                          <td data-rotulo="Conta">{c.descricao}</td>
+                          <td data-rotulo="Vencimento">{dataCurta(c.vencimento)}</td>
+                          <td data-rotulo="Valor" className="direita">
                             <Valor centavos={c.valor} />
                           </td>
-                          <td className="direita">
+                          <td data-rotulo="Situação" className="direita">
                             <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
                           </td>
                         </tr>
@@ -502,7 +502,7 @@ export default async function FichaServico({
               </ul>
             )}
             {podeAnexar && (
-              <details className="abrir abrir-painel" style={{ marginTop: "1rem" }}>
+              <details className="abrir abrir-painel esp-acima-4">
                 <summary>Enviar anexo</summary>
                 <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
                   {sid}
@@ -579,7 +579,7 @@ export default async function FichaServico({
               </p>
             )}
             {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (
-              <details className="abrir" style={{ marginTop: "0.75rem" }}>
+              <details className="abrir esp-acima-3">
                 <summary>Ajustar valor final</summary>
                 <Formulario acao={ajustarValorFinal} botao="Salvar valor final">
                   {sid}
@@ -591,7 +591,7 @@ export default async function FichaServico({
 
           {(podeEditar || podeCancelar) && (
             <Secao titulo="Dados do serviço" icone={<SquarePen aria-hidden="true" />}>
-              <div style={{ display: "grid", gap: "0.25rem", paddingTop: "0.5rem" }}>
+              <div className="pilha-detalhes">
                 {podeEditar && (
                   <details className="abrir">
                     <summary>Editar dados do serviço</summary>
@@ -634,7 +634,7 @@ export default async function FichaServico({
           )}
 
           <Secao titulo="Histórico" icone={<History aria-hidden="true" />}>
-            <ol className="historico" style={{ paddingTop: "0.75rem" }}>
+            <ol className="historico esp-dentro-acima-3">
               {s.historico.map((h) => (
                 <li key={h.id}>
                   <time>{formatarDataHora(h.criadoEm)}</time>
