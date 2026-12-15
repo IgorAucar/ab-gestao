@@ -276,3 +276,68 @@ export function dataCurta(texto: string) {
   const [a, m, d] = texto.split("-");
   return `${d}/${m}/${a}`;
 }
+
+/**
+ * Medidor em cápsula do contrato: mesmos números da Régua, em volta do saldo.
+ * Formato inspirado no estilo de Matheus Mongarde (ZapFlow OS, MIT).
+ */
+export function MedidorContrato({
+  limite,
+  cobrado,
+  emMontagem,
+  saldo,
+}: {
+  limite: number;
+  cobrado: number;
+  emMontagem: number;
+  saldo: number;
+}) {
+  const parte = (v: number) => (limite > 0 ? Math.max(0, Math.min(100, (v / limite) * 100)) : 0);
+  const pCobrado = parte(cobrado);
+  const pMontagem = Math.min(parte(emMontagem), 100 - pCobrado);
+  const capsula = { x: 7, y: 7, width: 286, height: 106, rx: 53, pathLength: 100 };
+  return (
+    <div className="medidor">
+      <div
+        className="medidor-capsula"
+        role="img"
+        aria-label={`Saldo para cobrar ${formatarCentavos(saldo)} de ${formatarCentavos(limite)}. Já cobrado ${formatarCentavos(cobrado)}, em montagem ${formatarCentavos(emMontagem)}`}
+      >
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <rect {...capsula} className="medidor-trilho" />
+          {pMontagem > 0 && (
+            <rect
+              {...capsula}
+              className="medidor-montagem"
+              strokeDasharray={`${pMontagem} ${100 - pMontagem}`}
+              strokeDashoffset={-pCobrado}
+            />
+          )}
+          {pCobrado > 0 && <rect {...capsula} className="medidor-cobrado" strokeDasharray={`${pCobrado} ${100 - pCobrado}`} />}
+        </svg>
+        <div className="medidor-centro">
+          <span>Saldo para cobrar</span>
+          <strong className="cifra">{formatarCentavos(saldo)}</strong>
+        </div>
+      </div>
+      <dl className="regua-legenda">
+        <div>
+          <i className="i-cobrado" aria-hidden="true" />
+          <dt>Já cobrado</dt>
+          <dd>{formatarCentavos(cobrado)}</dd>
+        </div>
+        {emMontagem > 0 && (
+          <div>
+            <i className="i-montagem" aria-hidden="true" />
+            <dt>Na medição em montagem</dt>
+            <dd>{formatarCentavos(emMontagem)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Limite</dt>
+          <dd>{formatarCentavos(limite)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}

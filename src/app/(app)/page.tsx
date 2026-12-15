@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ListaLembretes } from "@/componentes/ListaLembretes";
-import { Contagem, Etiqueta, Regua, Vazio } from "@/componentes/ui";
+import { Contagem, Etiqueta, MedidorContrato, Vazio } from "@/componentes/ui";
 import { pode } from "@/dominio/permissoes";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { exigirUsuario } from "@/lib/sessao-next";
@@ -248,18 +248,11 @@ export default async function Inicio() {
         </section>
 
         {(avisos.length > 0 || ehFinanceiro) && cartaoVencimentos(ehFinanceiro, contratos.length > 1)}
-      </div>
 
       <section className="inicio-contratos" aria-labelledby="titulo-contratos">
-        <div className="secao-titulo-solto">
-          <h2 id="titulo-contratos">Contratos</h2>
-          {podeCriar && (
-            <Link href="/contratos/novo" className="botao botao-secundario botao-pequeno">
-              <Plus aria-hidden="true" />
-              Novo contrato
-            </Link>
-          )}
-        </div>
+        <h2 id="titulo-contratos" className="so-leitor">
+          Contratos
+        </h2>
         {contratos.length === 0 ? (
           <div className="cartao">
             <Vazio
@@ -281,7 +274,6 @@ export default async function Inicio() {
             {contratos.map((c) =>
               c.financeiro ? (
                 <article key={c.id} className={`cartao cartao-contrato ${c.ativo ? "" : "inativo"}`}>
-                  <div className="contrato-cabeca">
                     <div>
                       <h3>
                         {c.nome} {!c.ativo && <Etiqueta cor="neutro">Encerrado</Etiqueta>}
@@ -291,12 +283,7 @@ export default async function Inicio() {
                         {c.prazoMeses} meses
                       </span>
                     </div>
-                    <div className="contrato-saldo">
-                      <span>Saldo para cobrar</span>
-                      <strong className="cifra">{formatarCentavos(c.financeiro.saldo)}</strong>
-                    </div>
-                  </div>
-                  <Regua
+                  <MedidorContrato
                     limite={c.financeiro.limite}
                     cobrado={c.financeiro.faturado}
                     emMontagem={c.financeiro.emMedicao}
@@ -335,7 +322,14 @@ export default async function Inicio() {
             )}
           </div>
         )}
+        {podeCriar && (
+          <Link href="/contratos/novo" className="botao botao-secundario inicio-novo-contrato">
+            <Plus aria-hidden="true" />
+            Novo contrato
+          </Link>
+        )}
       </section>
+      </div>
     </>
   );
 }

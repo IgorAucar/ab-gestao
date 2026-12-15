@@ -4,7 +4,10 @@ Guia único do visual do AB Gestão (web e PWA). Toda tela nova ou ajustada segu
 este arquivo. Ele trata **só da aparência**: não muda rotas, permissões,
 cálculos, regras de negócio nem textos de negócio.
 
-Status: **proposta, aguardando aprovação** (nada foi aplicado ainda).
+Status: **em uso**. Formato (menu solto, cartões bem arredondados, títulos
+leves, medidor em cápsula) inspirado no estilo de **Matheus Mongarde**
+(ZapFlow OS, licença MIT: `docs/licencas/ZapFlow-MIT.txt`), com as cores, a
+logo e os status da AB.
 
 ---
 
@@ -42,8 +45,8 @@ Regras:
 - **Cores da logo:** só azul-marinho (`--cor-primaria`) sobre fundo claro ou
   branco sobre o azul-marinho. Nunca outra cor, degradê ou sombra.
 - **No menu e na barra do celular:** o capacete branco (26 px no computador,
-  21 px no celular) dentro de um quadrado arredondado (44/36 px, raio 12/10)
-  com fundo branco 10%, seguido de "AB Gestão" (17/800) e, no computador,
+  21 px no celular) dentro de um quadrado arredondado (44/36 px, raio 12)
+  azul-marinho, seguido de "AB Gestão" (17/700) e, no computador,
   "Manutenções e Reformas" (12 px). Ele substitui o selo de texto "AB".
 - **Ícone do app (PWA) e da aba do navegador:** capacete branco ocupando
   ~58% de um quadrado azul-marinho com raio de ~22%. Tamanhos: 32, 180, 192
@@ -62,23 +65,24 @@ Regras:
 
 ## 2. Tipografia
 
-**Fonte única: Inter** (`@fontsource-variable/inter`), com reserva
+**Fonte única: Plus Jakarta Sans** (`@fontsource-variable/plus-jakarta-sans`), com reserva
 `"Segoe UI", system-ui, sans-serif`.
 
-Pesos permitidos: **400, 500, 600, 700, 800**. Pesos intermediários (550, 650,
-750) não são usados.
+Pesos permitidos: **400, 500, 600, 700**. Títulos e números grandes são
+**leves** (400/500): o tamanho dá o destaque, não o peso.
 
 | Token | Uso | Tamanho | Peso | Altura de linha | Letter-spacing |
 |---|---|---|---|---|---|
-| `--tipo-titulo-tela` | `h1` de cada tela | 26 px | 800 | 1.2 | -0.02em |
-| `--tipo-kpi` | número de KPI e valor do hero | 28 px | 800 | 1.1 | -0.02em |
-| `--tipo-kpi-compacto` | número de KPI no celular (lista compacta) | 22 px | 800 | 1.1 | -0.02em |
-| `--tipo-hero` | número principal no bloco azul-marinho | 40 px (32 px no celular) | 800 | 1.05 | -0.02em |
-| `--tipo-titulo-card` | `h2` do card | 16 px | 700 | 1.3 | -0.02em |
+| `--tipo-saudacao` | "Olá, …" do Início | 46 px (36 px no celular) | 400 | 1.1 | -0.035em |
+| `--tipo-titulo-tela` | `h1` de cada tela | 28 px | 500 | 1.2 | -0.02em |
+| `--tipo-kpi` | número de KPI e valor do hero | 28 px | 500 | 1.1 | -0.02em |
+| `--tipo-kpi-compacto` | número de KPI no celular (lista compacta) | 22 px | 500 | 1.1 | -0.02em |
+| `--tipo-hero` | número principal no bloco azul-marinho | 40 px (32 px no celular) | 500 | 1.05 | -0.02em |
+| `--tipo-titulo-card` | `h2` do card | 17 px | 500 | 1.3 | -0.02em |
 | `--tipo-subtitulo` | `h3`, título de grupo dentro do card | 15 px | 600 | 1.35 | -0.01em |
 | `--tipo-corpo` | texto, campos, botões | 15 px | 400 (botão 600) | 1.5 | 0 |
 | `--tipo-tabela` | células de tabela e linhas de lista | 14 px | 400 (valor 600) | 1.45 | 0 |
-| `--tipo-legenda` | rótulos de KPI, datas, notas, cabeçalho de tabela, selo, eixo do gráfico | 12.5 px | 500 (cabeçalho de tabela 600) | 1.4 | 0 |
+| `--tipo-legenda` | datas, notas, cabeçalho de tabela, selo, eixo do gráfico | 12.5 px | 500 (cabeçalho de tabela 600) | 1.4 | 0 |
 
 Regras:
 - **Números:** `font-variant-numeric: tabular-nums` em todo valor em dinheiro,
@@ -111,11 +115,11 @@ Nunca usar hex direto nas regras; sempre o token.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--cor-primaria` | `#0F2A5C` | azul-marinho da AB: menu lateral, barra do celular, bloco hero |
+| `--cor-primaria` | `#0F2A5C` | azul-marinho da AB: botão principal, item ativo do menu e das abas, ícones, bloco hero |
 | `--cor-primaria-2` | `#173F86` | segunda cor do degradê do hero |
 | `--cor-primaria-texto` | `#DBE5F7` | texto sobre o azul-marinho |
 | `--cor-primaria-texto-suave` | `#B9C8E6` | legenda sobre o azul-marinho |
-| `--cor-acao` | `#2563EB` | botão principal, link, item ativo, foco, barra "Recebido" do gráfico |
+| `--cor-acao` | `#2563EB` | link, foco, etapa atual, barra "Recebido" do gráfico |
 | `--cor-acao-forte` | `#1D4ED8` | hover/pressionado da ação |
 | `--cor-acao-fundo` | `#EFF4FF` | fundo de ícone, item selecionado, selo "em andamento" |
 | `--cor-acento` | `#DD6B20` | **somente** a barra "Pago" do gráfico mês a mês |
@@ -167,16 +171,17 @@ Nenhum espaçamento fora dessa lista (nada de 0.35rem, 0.9rem, 1.15rem…).
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--raio-card` | 16 px | cards, hero, KPI, painel "Mais" |
-| `--raio-controle` | 10 px | botões, campos, abas, linhas de alerta |
-| `--raio-selo` | 6 px | selos de status |
-| `--raio-pilula` | 999 px | chips de filtro, contadores, avatar |
+| `--raio-painel` | 28 px | menu lateral, barra de abas e painel "Mais" do celular |
+| `--raio-card` | 22 px | cards, hero, KPI, linhas de alerta |
+| `--raio-controle` | 12 px | campos, itens do menu |
+| `--raio-selo` | 6 px | contagens pequenas |
+| `--raio-pilula` | 999 px | botões, abas, filtros, selos de status, contadores |
 
 ### Sombra (uma só para cards)
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--sombra-card` | `0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.04)` | todos os cards e KPIs |
+| `--sombra-card` | `0 1px 2px rgb(15 42 92 / 0.03), 0 12px 32px rgb(15 42 92 / 0.05)` | todos os cards e KPIs |
 | `--sombra-flutuante` | `0 12px 32px rgb(15 23 42 / 0.16)` | só o que flutua: aviso fixo, painel "Mais", barra de abas do celular |
 
 Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
@@ -187,57 +192,60 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 ## 5. Componentes
 
 ### 5.1 Card (`.cartao`, `<Secao>`)
-- Fundo `--cor-superficie`, borda 1 px `--cor-borda`, raio 16, `--sombra-card`.
+- Fundo `--cor-superficie`, borda 1 px `--cor-borda`, raio 22, `--sombra-card`.
 - Padding 20 px no celular e 24 px no computador.
-- Topo do card: ícone 20 px (`--cor-acao`) + título 16/700, uma divisória
-  `--cor-borda` e 16 px até o conteúdo. Ação secundária (link "Ver todos") à
+- Topo do card: ícone 18 px num círculo de 36 px (`--cor-fundo`, ícone
+  `--cor-primaria`) + título 17/500, sem divisória. Ação secundária (link "Ver todos") à
   direita do título.
 - Distância entre cards: 16 px no celular, 20 px no computador.
 - Nunca um card dentro de outro.
 
 ### 5.2 KPI (`<Indicadores>`, números do Início)
 - Card branco **sem borda superior colorida**.
-- Linha 1: ícone 32 px em quadrado de raio 10 (fundo `--cor-acao-fundo`,
-  ícone `--cor-acao`) + rótulo 12.5/500 secundário.
-- Linha 2: número 28/800 tabular. Linha 3 (opcional): nota 12.5 secundária.
+- Linha 1: ícone num círculo de 36 px (fundo `--cor-fundo`, ícone
+  `--cor-primaria`) + rótulo 15/500.
+- Linha 2: número 28/500 tabular. Linha 3 (opcional): nota 12.5 secundária.
 - O status aparece **só pela cor do número e do ícone**: atrasado em vermelho,
   vencendo em amarelo, tudo em dia em verde. O fundo continua branco.
-- No máximo 4 KPIs por linha no computador e 2 no celular. O rótulo cabe em
+- No máximo 4 KPIs por linha no computador; no celular, lista compacta. O rótulo cabe em
   no máximo 2 linhas; o número não é cortado (no celular o valor em dinheiro
   pode cair para 22 px, nunca com reticências).
 - KPI clicável: o card inteiro é o link, com foco visível.
 
 ### 5.3 Hero (bloco azul-marinho)
 - Um por tela, no máximo. Degradê `--cor-primaria` → `--cor-primaria-2`,
-  raio 16, padding 24 (20 no celular).
+  raio 22, padding 24 (20 no celular).
 - Rótulo 12.5/500 `--cor-primaria-texto-suave`; número `--tipo-hero` branco;
   selo de sinal (positivo/negativo) com fundo branco 14%.
 - Usado em: contrato no Início (saldo), Painel (lucro no caixa).
+- **Medidor em cápsula** (`<MedidorContrato>`): no Início, a volta da cápsula é o
+  limite do contrato; branco é o já cobrado, azul-claro é o que está em
+  montagem, e o saldo fica no centro.
 
 ### 5.4 Botões e controles
 - **Altura mínima 44 px** em tudo que se toca: botão, campo, select, aba,
   chip de filtro, item de menu, "Abrir/Alterar" de detalhes. Botão pequeno
   também tem 44 px de área de toque (pode ter 36 px de altura visual com
   margem de toque).
-- Raio 10, texto 15/600, ícone 18 px à esquerda, 8 px de espaço.
-- Variantes: **principal** (fundo `--cor-acao`, texto branco), **secundário**
+- Botão em pílula, texto 15/600, ícone 18 px à esquerda, 8 px de espaço.
+- Variantes: **principal** (fundo `--cor-primaria`, texto branco), **secundário**
   (fundo branco, borda `--cor-borda-forte`), **texto** (só link), **perigo**
   (fundo `--cor-erro`, texto branco).
 - Estados:
   | Estado | Regra |
   |---|---|
-  | hover | principal → `--cor-acao-forte`; secundário → fundo `--cor-superficie-suave` |
+  | hover | principal → `--cor-primaria-2`; secundário → fundo `--cor-superficie-suave` |
   | active (pressionado) | mesma cor do hover + `transform: translateY(1px)` |
   | foco | `outline: 2px solid var(--cor-acao); outline-offset: 2px` (só `:focus-visible`) |
   | disabled | opacidade 0.5, `cursor: not-allowed`, sem hover |
   | carregando | texto troca para o verbo em andamento ("Salvando…"), ícone de giro 16 px, `aria-busy="true"`, botão desabilitado. Já existe no `Formulario`; só ganha o ícone |
-- Campo: altura 44 px, borda `--cor-borda-forte`, raio 10, padding 12 px;
+- Campo: altura 44 px, borda `--cor-borda-forte`, raio 12, padding 12 px;
   foco com borda `--cor-acao` + anel 3 px `--cor-acao-fundo`; erro com borda
   `--cor-erro` e mensagem 12.5 px vermelha abaixo do campo.
 
 ### 5.5 Abas do contrato e filtros
-- **Abas** (Serviços / Contas / Painel): grupo branco com raio 12; item ativo
-  com fundo `--cor-acao` e texto branco. No celular as três dividem a largura
+- **Abas** (Serviços / Contas / Painel): grupo branco em pílula; item ativo
+  com fundo `--cor-primaria` e texto branco. No celular as três dividem a largura
   (ícone em cima do nome), sem rolagem lateral.
 - **Chips de filtro** (situação, categoria, período): pílula de 44 px, borda
   `--cor-borda`; ativo com fundo `--cor-primaria` e texto branco. Quando a
@@ -245,7 +253,7 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
   mostrar que há mais opções.
 
 ### 5.6 Selo de status (`.etiqueta`)
-- Altura 24 px, padding 0 8 px, raio 6, texto 12.5/600, ponto de 6 px na cor
+- Altura 24 px, padding 0 10 px, pílula, texto 12.5/600, ponto de 6 px na cor
   do texto antes da palavra.
 - Cores só das combinações da seção 3 (sucesso, alerta, erro, info, neutro).
 - Nunca quebra linha. Sempre traz palavra, não só cor ("Atrasada", "Paga").
@@ -311,10 +319,11 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
   14 px na cor do status.
 
 ### 5.13 Moldura (menu)
-- **Computador (≥ 900 px):** menu lateral `--cor-primaria`, 256 px, itens de
-  44 px com ícone 18 px; item ativo com fundo `--cor-acao`.
-- **Celular (< 900 px):** barra superior `--cor-primaria` (marca + sair) e
-  barra de abas inferior fixa com até 4 atalhos + "Mais", 56 px de altura +
+- **Computador (≥ 900 px):** menu lateral claro (`--cor-superficie-suave`),
+  solto 12 px da borda, raio 28, itens de 44 px com ícone 18 px; item ativo com
+  fundo `--cor-primaria` e texto branco; pessoa e "Sair" num card no rodapé.
+- **Celular (< 900 px):** barra superior na cor do fundo (marca + sair) e
+  barra de abas inferior branca, solta 12 px das bordas, com até 4 atalhos + "Mais", 56 px de altura +
   área segura do iPhone. O conteúdo reserva esse espaço no fim da página.
 
 ---
@@ -328,7 +337,7 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 | Computador | 900–1199 px | menu lateral; colunas principal + lateral empilham |
 | Computador largo | ≥ 1200 px | colunas principal (1fr) + lateral (336 px); conteúdo até 1216 px |
 
-- Cabeçalho da tela: trilha, título 26/800, linha de apoio 15 px secundária;
+- Cabeçalho da tela: trilha, título 28/500, linha de apoio 15 px secundária;
   ações à direita no computador e em largura total abaixo do título no celular.
 - Espaço entre cabeçalho e primeiro bloco: 24 px.
 - Estilos inline (`style={{…}}`) nas telas são substituídos por classes.
