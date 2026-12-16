@@ -87,7 +87,15 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("link", { name: "Novo serviço" }).click();
     await page.getByLabel("O que é o serviço").fill("Troca de telhado");
     await page.getByLabel("Local", { exact: true }).fill("Posto PRF km 12");
-    await page.getByLabel("Fotos do local (opcional)").setInputFiles({ name: "local.png", mimeType: "image/png", buffer: FOTO });
+    // Várias fotos: a segunda escolha soma à primeira, e dá para tirar uma antes de enviar.
+    const fotos = page.getByLabel("Fotos do local (opcional)");
+    const foto = (name: string) => ({ name, mimeType: "image/png", buffer: FOTO });
+    await fotos.setInputFiles(foto("local.png"));
+    await fotos.setInputFiles([foto("telhado.png"), foto("engano.png")]);
+    await expect(page.getByText("3 arquivos escolhidos")).toBeVisible();
+    await page.getByRole("button", { name: "Tirar engano.png" }).click();
+    await expect(page.getByText("2 arquivos escolhidos")).toBeVisible();
+    await page.screenshot({ path: "test-results/telas/varias-fotos.png", fullPage: true });
     await page.getByRole("button", { name: "Registrar serviço" }).click();
     await expect(page.getByText("Serviço registrado.")).toBeVisible();
     urlServico = page.url().split("?")[0];
@@ -101,6 +109,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator(".lista-custos")).toContainText("Aguardando aprovação");
 
     // A foto está nos anexos e abre para quem está logado.
+    await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText([/local\.png|telhado\.png/, /local\.png|telhado\.png/]);
     const link = page.locator(".lista-anexos a", { hasText: "local.png" });
     await expect(link).toBeVisible();
     const resposta = await page.request.get((await link.getAttribute("href"))!);
@@ -178,11 +187,16 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(conta).toContainText("R$ 3.000,00");
     await conta.locator("summary", { hasText: "Marcar como paga" }).click();
     await conta.getByLabel("Valor pago (R$)").fill("3.200,00");
+    await conta.getByLabel("Comprovante (opcional)").setInputFiles([
+      { name: "comprovante-1.png", mimeType: "image/png", buffer: FOTO },
+      { name: "comprovante-2.png", mimeType: "image/png", buffer: FOTO },
+    ]);
     await conta.getByRole("button", { name: "Confirmar pagamento" }).click();
 
     await page.getByRole("link", { name: "Pagas", exact: true }).click();
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("R$ 3.200,00");
     await expect(page.locator("li.conta", { hasText: "Telhas fibrocimento" })).toContainText("Paga");
+    await expect(page.locator("li.conta a[href^='/api/anexos/']")).toHaveCount(2);
     await page.screenshot({ path: "test-results/telas/contas-a-pagar.png", fullPage: true });
   });
 
@@ -192,8 +206,13 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await cobranca.getByRole("button", { name: "Marcar como enviado" }).click();
     await expect(cobranca).toContainText("enviado em");
     await cobranca.getByLabel("Número da nota").fill("2026/001");
+    await cobranca.getByLabel("Arquivos da nota (PDF ou foto)").setInputFiles([
+      { name: "nota-1.png", mimeType: "image/png", buffer: FOTO },
+      { name: "nota-2.png", mimeType: "image/png", buffer: FOTO },
+    ]);
     await cobranca.getByRole("button", { name: "Guardar nota" }).click();
     await expect(cobranca).toContainText("nota nº 2026/001");
+    await expect(cobranca.locator("a[href^='/api/anexos/']")).toHaveCount(2);
     await cobranca.getByLabel("Valor que entrou na conta (R$)").fill("80.000,00");
     await cobranca.getByRole("button", { name: "Registrar recebimento" }).click();
     await expect(cobranca.getByRole("heading")).toContainText("Recebida");

@@ -174,7 +174,8 @@ export async function enviarAnexos(_: EstadoForm, form: FormData): Promise<Estad
   const ator = await exigirUsuario();
   const id = texto(form, "servicoId");
   return executar(async () => {
-    const lista = await arquivos(form, "arquivos");
+    // confere todos antes de guardar: ou vão todos, ou nenhum
+    const lista = await arquivosValidados(form, "arquivos");
     if (lista.length === 0) return "Escolha pelo menos um arquivo.";
     for (const arq of lista) await anexar(ator, id, texto(form, "tipo"), arq);
     atualizar(id);

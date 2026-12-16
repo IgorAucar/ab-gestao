@@ -102,7 +102,7 @@ export async function anexarNaConta(_: EstadoForm, form: FormData): Promise<Esta
     if (lista.length === 0) return "Escolha um arquivo.";
     for (const a of lista) await anexarFinanceiro(ator, { despesaId: texto(form, "despesaId") }, texto(form, "tipo"), a);
     atualizar();
-    return "Anexo enviado.";
+    return lista.length === 1 ? "Anexo enviado." : `${lista.length} anexos enviados.`;
   });
 }
 

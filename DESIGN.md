@@ -243,6 +243,10 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
   foco com borda `--cor-acao` + anel 3 px `--cor-acao-fundo`; erro com borda
   `--cor-erro` e mensagem 12.5 px vermelha abaixo do campo.
 
+- **Fotos e arquivos** (`<CampoArquivos>`): usar sempre esta peça, nunca
+  `<input type="file">` direto. Aceita vários, soma a cada escolha, mostra
+  miniatura, nome e tamanho, e deixa tirar um por um antes de enviar.
+
 ### 5.5 Abas do contrato e filtros
 - **Abas** (Serviços / Contas / Painel): grupo branco em pílula; item ativo
   com fundo `--cor-primaria` e texto branco. No celular as três dividem a largura

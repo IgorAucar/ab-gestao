@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CalendarClock, CircleAlert, CircleCheck, Plus, ReceiptText } from "lucide-react";
+import { CampoArquivos } from "@/componentes/CampoArquivos";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, Indicadores, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { somarDias } from "@/dominio/calendario";
@@ -108,10 +109,7 @@ export default async function ContasAPagar({
         <Formulario acao={novaConta} botao="Lançar conta" limparAoSalvar>
           <input type="hidden" name="contratoId" value={id} />
           <CamposConta servicos={opcoesServico} vencimentoPadrao={somarDias(hoje, 7)} />
-          <label>
-            Boleto ou nota da compra (opcional)
-            <input name="boleto" type="file" accept={ACEITA} />
-          </label>
+          <CampoArquivos nome="boleto" rotulo="Boleto ou nota da compra (opcional)" accept={ACEITA} />
         </Formulario>
       </details>
 
@@ -201,10 +199,7 @@ export default async function ContasAPagar({
                             </label>
                             <CampoDinheiro nome="valorPago" rotulo="Valor pago (R$)" valor={d.valor} />
                           </div>
-                          <label>
-                            Comprovante (opcional)
-                            <input name="comprovante" type="file" accept={ACEITA} />
-                          </label>
+                          <CampoArquivos nome="comprovante" rotulo="Comprovante (opcional)" accept={ACEITA} />
                         </Formulario>
                       </details>
                     )}
@@ -219,7 +214,7 @@ export default async function ContasAPagar({
                     )}
                     <details className="abrir">
                       <summary>Anexar arquivo</summary>
-                      <Formulario acao={anexarNaConta} botao="Enviar arquivo" limparAoSalvar enviando="Enviando…">
+                      <Formulario acao={anexarNaConta} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
                         <input type="hidden" name="despesaId" value={d.id} />
                         <label>
                           Tipo
@@ -229,10 +224,7 @@ export default async function ContasAPagar({
                             <option value="OUTRO">Outro</option>
                           </select>
                         </label>
-                        <label>
-                          Arquivo
-                          <input name="arquivos" type="file" accept={ACEITA} required />
-                        </label>
+                        <CampoArquivos nome="arquivos" rotulo="Arquivos" accept={ACEITA} obrigatorio />
                       </Formulario>
                     </details>
                     {d.pagoEm && (
