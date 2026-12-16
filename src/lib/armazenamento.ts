@@ -4,9 +4,10 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { TAMANHO_MAXIMO } from "@/dominio/arquivos";
 import { ErroRegra } from "./erros";
 
-export const TAMANHO_MAXIMO = 15 * 1024 * 1024; // 15 MB
+export { TAMANHO_MAXIMO };
 
 const EXTENSOES: Record<string, string> = {
   "image/jpeg": ".jpg",

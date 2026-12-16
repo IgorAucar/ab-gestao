@@ -1,3 +1,4 @@
+import { CampoArquivos } from "@/componentes/CampoArquivos";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho } from "@/componentes/ui";
 import { ouNaoEncontrado } from "@/lib/paginas";
@@ -33,11 +34,13 @@ export default async function NovoServico({ params }: { params: Promise<{ id: st
             Detalhes (opcional)
             <textarea name="descricao" rows={3} />
           </label>
-          <label>
-            Fotos do local (opcional)
-            <input name="fotos" type="file" accept="image/*" multiple />
-            <span className="dica">No celular, dá para tirar a foto na hora.</span>
-          </label>
+          <CampoArquivos
+            nome="fotos"
+            rotulo="Fotos do local (opcional)"
+            accept="image/*"
+            soFotos
+            dica="Pode mandar várias. No celular, dá para tirar a foto na hora e depois adicionar mais."
+          />
         </Formulario>
       </div>
     </>
