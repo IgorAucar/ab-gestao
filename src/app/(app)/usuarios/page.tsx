@@ -20,7 +20,7 @@ function CamposWhatsapp({ whatsapp, avisos }: { whatsapp?: string | null; avisos
         <input type="checkbox" name="avisosWhatsapp" defaultChecked={avisos} />
         <span>
           Receber avisos de vencimento no WhatsApp
-          <span className="dica" style={{ display: "block" }}>Só vale para administradores.</span>
+          <span className="dica dica-bloco">Só vale para administradores.</span>
         </span>
       </label>
     </>
@@ -71,7 +71,7 @@ export default async function Usuarios() {
                         {u.whatsapp && <span>{formatarTelefone(u.whatsapp)}</span>}
                       </span>
                     </span>
-                    <span style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                    <span className="acoes-usuario">
                       <Etiqueta cor="neutro">{NOMES_PAPEIS[u.papel]}</Etiqueta>
                       {!u.ativo && <Etiqueta cor="atrasado">Sem acesso</Etiqueta>}
                     </span>
@@ -104,7 +104,7 @@ export default async function Usuarios() {
 
         <aside className="colunas-lado">
           <section className="secao folha folha-corpo" aria-labelledby="novo-usuario">
-            <h2 id="novo-usuario" style={{ marginBottom: "1rem" }}>
+            <h2 id="novo-usuario" className="esp-abaixo-4">
               Novo usuário
             </h2>
             <Formulario acao={novoUsuario} botao="Criar usuário" limparAoSalvar enviando="Criando…">

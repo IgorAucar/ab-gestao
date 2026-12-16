@@ -1,5 +1,6 @@
 // Peças visuais compartilhadas, sem estado (server components).
 import Link from "next/link";
+import { Wallet } from "lucide-react";
 import { COR_STATUS, NOMES_STATUS, type StatusServico } from "@/dominio/servico";
 import { formatarCentavos } from "@/lib/dinheiro";
 
@@ -61,23 +62,29 @@ export function Cabecalho({
   );
 }
 
-// ---------- seção com título e linha ----------
+// ---------- seção: bloco branco com ícone no título ----------
 
 export function Secao({
   titulo,
   extra,
   children,
   id,
+  icone,
 }: {
   titulo: React.ReactNode;
   extra?: React.ReactNode;
   children: React.ReactNode;
   id?: string;
+  /** Ícone (lucide) ao lado do título. */
+  icone?: React.ReactNode;
 }) {
   return (
-    <section className="secao" id={id}>
+    <section className="secao secao-cartao" id={id}>
       <div className="secao-topo">
-        <h2>{titulo}</h2>
+        <h2>
+          {icone}
+          {titulo}
+        </h2>
         {extra}
       </div>
       {children}
@@ -85,7 +92,7 @@ export function Secao({
   );
 }
 
-// ---------- números em linha ----------
+// ---------- números em quadros ----------
 
 export type ItemIndicador = {
   rotulo: string;
@@ -93,6 +100,8 @@ export type ItemIndicador = {
   nota?: React.ReactNode;
   destaque?: boolean;
   alerta?: boolean;
+  /** Ícone (lucide) ao lado do rótulo. */
+  icone?: React.ReactNode;
 };
 
 export function Indicadores({ itens, rotulo }: { itens: ItemIndicador[]; rotulo?: string }) {
@@ -107,11 +116,16 @@ export function Indicadores({ itens, rotulo }: { itens: ItemIndicador[]; rotulo?
           key={i.rotulo}
           className={`indicador ${i.destaque ? "indicador-destaque" : ""} ${i.alerta ? "indicador-alerta" : ""}`}
         >
-          <dt className="indicador-rotulo">{i.rotulo}</dt>
-          <dd className="indicador-valor" style={{ margin: 0 }}>
+          <dt className="indicador-rotulo">
+            <span className="indicador-icone" aria-hidden="true">
+              {i.icone ?? <Wallet />}
+            </span>
+            <span className="indicador-rotulo-texto">{i.rotulo}</span>
+          </dt>
+          <dd className="indicador-valor">
             {formatarCentavos(i.centavos)}
           </dd>
-          {i.nota && <dd className="indicador-nota" style={{ margin: 0 }}>{i.nota}</dd>}
+          {i.nota && <dd className="indicador-nota">{i.nota}</dd>}
         </div>
       ))}
     </dl>
@@ -203,9 +217,21 @@ export function Barra({ porcentagem }: { porcentagem: number }) {
 
 // ---------- lista vazia: diz o que fazer ----------
 
-export function Vazio({ titulo, children, acao }: { titulo: string; children?: React.ReactNode; acao?: React.ReactNode }) {
+export function Vazio({
+  titulo,
+  children,
+  acao,
+  icone,
+}: {
+  titulo: string;
+  children?: React.ReactNode;
+  acao?: React.ReactNode;
+  /** Ícone opcional acima do título (estado vazio dentro de um bloco). */
+  icone?: React.ReactNode;
+}) {
   return (
-    <div className="vazio">
+    <div className={`vazio ${icone ? "vazio-com-icone" : ""}`}>
+      {icone && <span className="vazio-icone">{icone}</span>}
       <strong>{titulo}</strong>
       {children && <p>{children}</p>}
       {acao}
@@ -249,4 +275,69 @@ export function CampoDinheiro({
 export function dataCurta(texto: string) {
   const [a, m, d] = texto.split("-");
   return `${d}/${m}/${a}`;
+}
+
+/**
+ * Medidor em cápsula do contrato: mesmos números da Régua, em volta do saldo.
+ * Formato inspirado no estilo de Matheus Mongarde (ZapFlow OS, MIT).
+ */
+export function MedidorContrato({
+  limite,
+  cobrado,
+  emMontagem,
+  saldo,
+}: {
+  limite: number;
+  cobrado: number;
+  emMontagem: number;
+  saldo: number;
+}) {
+  const parte = (v: number) => (limite > 0 ? Math.max(0, Math.min(100, (v / limite) * 100)) : 0);
+  const pCobrado = parte(cobrado);
+  const pMontagem = Math.min(parte(emMontagem), 100 - pCobrado);
+  const capsula = { x: 7, y: 7, width: 286, height: 106, rx: 53, pathLength: 100 };
+  return (
+    <div className="medidor">
+      <div
+        className="medidor-capsula"
+        role="img"
+        aria-label={`Saldo para cobrar ${formatarCentavos(saldo)} de ${formatarCentavos(limite)}. Já cobrado ${formatarCentavos(cobrado)}, em montagem ${formatarCentavos(emMontagem)}`}
+      >
+        <svg viewBox="0 0 300 120" aria-hidden="true">
+          <rect {...capsula} className="medidor-trilho" />
+          {pMontagem > 0 && (
+            <rect
+              {...capsula}
+              className="medidor-montagem"
+              strokeDasharray={`${pMontagem} ${100 - pMontagem}`}
+              strokeDashoffset={-pCobrado}
+            />
+          )}
+          {pCobrado > 0 && <rect {...capsula} className="medidor-cobrado" strokeDasharray={`${pCobrado} ${100 - pCobrado}`} />}
+        </svg>
+        <div className="medidor-centro">
+          <span>Saldo para cobrar</span>
+          <strong className="cifra">{formatarCentavos(saldo)}</strong>
+        </div>
+      </div>
+      <dl className="regua-legenda">
+        <div>
+          <i className="i-cobrado" aria-hidden="true" />
+          <dt>Já cobrado</dt>
+          <dd>{formatarCentavos(cobrado)}</dd>
+        </div>
+        {emMontagem > 0 && (
+          <div>
+            <i className="i-montagem" aria-hidden="true" />
+            <dt>Na medição em montagem</dt>
+            <dd>{formatarCentavos(emMontagem)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Limite</dt>
+          <dd>{formatarCentavos(limite)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
 }

@@ -15,7 +15,7 @@ export default async function ConfiguracaoInicial() {
     <TelaAcesso>
       <div>
         <h1>Configuração inicial</h1>
-        <p className="suave" style={{ marginTop: "0.35rem" }}>
+        <p className="suave esp-acima-1">
           Crie o acesso do administrador. Os outros usuários são cadastrados depois, por ele.
         </p>
       </div>

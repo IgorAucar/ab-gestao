@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, Coins, History, Paperclip, ReceiptText, SquarePen, Wallet } from "lucide-react";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { nomeReferencia } from "@/dominio/medicao";
@@ -54,6 +55,9 @@ function Caminho({ status }: { status: StatusServico }) {
           className={i < atual || status === "MEDIDO" ? "feito" : i === atual ? "atual" : ""}
           aria-current={i === atual ? "step" : undefined}
         >
+          <span className="caminho-marca" aria-hidden="true">
+            {i < atual || status === "MEDIDO" ? <Check strokeWidth={3} /> : i + 1}
+          </span>
           {c.nome}
         </li>
       ))}
@@ -164,7 +168,7 @@ export default async function FichaServico({
           </>
         }
         meta={
-          <span className="cabecalho-servico" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", alignItems: "center" }}>
+          <span className="cabecalho-servico">
             <EtiquetaStatus status={s.status} />
             <span>{s.local}</span>
             <span>
@@ -308,6 +312,7 @@ export default async function FichaServico({
           {/* ---------- custos ---------- */}
           <Secao
             titulo="Custos"
+            icone={<Coins aria-hidden="true" />}
             extra={
               <span className="suave pequeno">
                 aprovados <Valor centavos={s.totais.custosAprovados} />
@@ -401,7 +406,7 @@ export default async function FichaServico({
             )}
 
             {s.custosAnteriores.length > 0 && (
-              <details className="abrir" style={{ marginTop: "0.5rem" }}>
+              <details className="abrir esp-acima-2">
                 <summary>Custos substituídos ou retirados ({s.custosAnteriores.length})</summary>
                 <ul className="lista">
                   {s.custosAnteriores.map((c) => (
@@ -419,7 +424,7 @@ export default async function FichaServico({
 
           {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
           {ehAdmin && (
-            <Secao titulo="Contas a pagar deste serviço">
+            <Secao titulo="Contas a pagar deste serviço" icone={<ReceiptText aria-hidden="true" />}>
               {s.contas.length === 0 ? (
                 <Vazio titulo="Nenhuma conta ligada.">
                   Use &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou ligue uma conta a este serviço em{" "}
@@ -439,12 +444,12 @@ export default async function FichaServico({
                     <tbody>
                       {s.contas.map((c) => (
                         <tr key={c.id}>
-                          <td>{c.descricao}</td>
-                          <td>{dataCurta(c.vencimento)}</td>
-                          <td className="direita">
+                          <td data-rotulo="Conta">{c.descricao}</td>
+                          <td data-rotulo="Vencimento">{dataCurta(c.vencimento)}</td>
+                          <td data-rotulo="Valor" className="direita">
                             <Valor centavos={c.valor} />
                           </td>
-                          <td className="direita">
+                          <td data-rotulo="Situação" className="direita">
                             <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
                           </td>
                         </tr>
@@ -457,7 +462,7 @@ export default async function FichaServico({
           )}
 
           {/* ---------- anexos ---------- */}
-          <Secao titulo="Fotos e documentos">
+          <Secao titulo="Fotos e documentos" icone={<Paperclip aria-hidden="true" />}>
             {s.anexos.length === 0 ? (
               <Vazio titulo="Nenhum anexo.">{podeAnexar ? "Envie fotos do local, cotações ou documentos." : undefined}</Vazio>
             ) : (
@@ -497,7 +502,7 @@ export default async function FichaServico({
               </ul>
             )}
             {podeAnexar && (
-              <details className="abrir abrir-painel" style={{ marginTop: "1rem" }}>
+              <details className="abrir abrir-painel esp-acima-4">
                 <summary>Enviar anexo</summary>
                 <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
                   {sid}
@@ -523,7 +528,7 @@ export default async function FichaServico({
         </div>
 
         <aside className="colunas-lado">
-          <Secao titulo="Valores">
+          <Secao titulo="Valores" icone={<Wallet aria-hidden="true" />}>
             <dl className="pares valores-servico">
               <dt>Orçamento inicial</dt>
               <dd>
@@ -574,7 +579,7 @@ export default async function FichaServico({
               </p>
             )}
             {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (
-              <details className="abrir" style={{ marginTop: "0.75rem" }}>
+              <details className="abrir esp-acima-3">
                 <summary>Ajustar valor final</summary>
                 <Formulario acao={ajustarValorFinal} botao="Salvar valor final">
                   {sid}
@@ -585,8 +590,8 @@ export default async function FichaServico({
           </Secao>
 
           {(podeEditar || podeCancelar) && (
-            <Secao titulo="Dados do serviço">
-              <div style={{ display: "grid", gap: "0.25rem", paddingTop: "0.5rem" }}>
+            <Secao titulo="Dados do serviço" icone={<SquarePen aria-hidden="true" />}>
+              <div className="pilha-detalhes">
                 {podeEditar && (
                   <details className="abrir">
                     <summary>Editar dados do serviço</summary>
@@ -628,8 +633,8 @@ export default async function FichaServico({
             </Secao>
           )}
 
-          <Secao titulo="Histórico">
-            <ol className="historico" style={{ paddingTop: "0.75rem" }}>
+          <Secao titulo="Histórico" icone={<History aria-hidden="true" />}>
+            <ol className="historico esp-dentro-acima-3">
               {s.historico.map((h) => (
                 <li key={h.id}>
                   <time>{formatarDataHora(h.criadoEm)}</time>

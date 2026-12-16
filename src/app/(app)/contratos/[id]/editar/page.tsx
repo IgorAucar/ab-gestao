@@ -25,7 +25,7 @@ export default async function EditarContrato({ params }: { params: Promise<{ id:
             <input type="checkbox" name="ativo" defaultChecked={contrato.ativo} />
             <span>
               Contrato ativo
-              <span className="dica" style={{ display: "block" }}>
+              <span className="dica dica-bloco">
                 Desmarque quando o contrato terminar: ele sai do menu e não recebe serviços novos.
               </span>
             </span>

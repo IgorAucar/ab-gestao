@@ -15,7 +15,7 @@ export default async function Login() {
     <TelaAcesso>
       <div>
         <h1>Entrar</h1>
-        <p className="suave" style={{ marginTop: "0.35rem" }}>
+        <p className="suave esp-acima-1">
           Use o e-mail e a senha cadastrados pelo administrador.
         </p>
       </div>

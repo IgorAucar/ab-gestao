@@ -60,7 +60,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
           )
         }
       />
-      <details className="abrir" style={{ marginBottom: "1.5rem", maxWidth: "48rem" }}>
+      <details className="abrir esp-abaixo-6 largura-texto">
         <summary>Como as datas são calculadas</summary>
         <p className="suave">
           As contas de cada mês são criadas sozinhas. <strong>5º dia útil</strong>: conta o sábado (regra da CLT) e pula
@@ -71,7 +71,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
       </details>
 
       {gerencia && (
-        <details id="novo-fixo" className="abrir abrir-painel" open={fixos.length === 0 || Boolean(novo)} style={{ marginBottom: "2rem" }}>
+        <details id="novo-fixo" className="abrir abrir-painel esp-abaixo-8" open={fixos.length === 0 || Boolean(novo)}>
           <summary>Novo pagamento fixo</summary>
           {ativosContratos.length === 0 ? (
             <p className="suave">Cadastre um contrato primeiro.</p>
@@ -150,18 +150,18 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                   </span>
                 </div>
                 {f.pagamentos.length > 0 && (
-                  <div className="rolagem" style={{ marginBottom: "0.5rem" }}>
+                  <div className="rolagem esp-abaixo-2">
                     <table className="tabela">
                       <tbody>
                         {f.pagamentos.map((p) => (
                           <tr key={p.id}>
-                            <td>{nomeReferencia(p.competencia)}</td>
-                            <td className="suave">vence {dataCurta(p.vencimento)}</td>
-                            <td className="direita">
+                            <td data-rotulo="Mês">{nomeReferencia(p.competencia)}</td>
+                            <td data-rotulo="" className="suave">vence {dataCurta(p.vencimento)}</td>
+                            <td data-rotulo="Valor" className="direita">
                               <Valor centavos={p.valor} />
                               {p.ajustadoManualmente && <span className="suave"> (ajustado)</span>}
                             </td>
-                            <td className="direita">
+                            <td data-rotulo="Situação" className="direita">
                               <Etiqueta cor={COR_SITUACAO[p.situacao]}>
                                 {p.pagoEm ? `Pago em ${dataCurta(p.pagoEm)}` : NOMES_SITUACAO[p.situacao]}
                               </Etiqueta>
