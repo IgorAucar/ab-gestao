@@ -2080,6 +2080,62 @@ input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* lista de serviços do contrato: serviço | situação e próximo passo | valor */
+.lista-servicos .linha-servico {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 14rem) auto;
+  column-gap: var(--esp-4);
+}
+
+.lista-servicos .com-valor {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 12rem) 7rem auto;
+}
+
+.linha-situacao {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-1);
+  font-size: var(--tipo-legenda);
+}
+
+.sua-vez {
+  font-weight: 600;
+  color: var(--cor-acao);
+}
+
+.filtro-total {
+  margin-left: var(--esp-2);
+  font-size: var(--tipo-legenda);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* sem largura para colunas: situação e valor descem para baixo do título */
+@media (max-width: 48rem) {
+  .lista-servicos .linha-servico,
+  .lista-servicos .com-valor {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--esp-3);
+  }
+
+  .lista-servicos .seta {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .lista-servicos .linha-situacao {
+    grid-column: 2 / -1;
+  }
+
+  .lista-servicos .linha-valor {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+
+  .lista-servicos .linha-valor:empty {
+    display: none;
+  }
+}
+
 a.linha-servico:hover .numero-servico {
   background: var(--cor-acao-fundo);
   color: var(--cor-acao);

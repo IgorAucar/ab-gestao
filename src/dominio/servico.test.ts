@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ErroRegra } from "@/lib/erros";
-import { calcularLucro, exigirStatus, exigirValorPositivo, podeNoStatus, resumirCustos } from "./servico";
+import { calcularLucro, exigirStatus, exigirValorPositivo, podeNoStatus, proximoPasso, resumirCustos } from "./servico";
 
 describe("caminho do serviço", () => {
   it("segue registro → orçamento → aprovação → autorização → medição", () => {
@@ -56,5 +56,38 @@ describe("custos e lucro", () => {
   it("sem valor final não há lucro; prejuízo aparece negativo", () => {
     expect(calcularLucro(null, 100)).toBeNull();
     expect(calcularLucro(100, 300)).toBe(-200);
+  });
+});
+
+describe("próximo passo na lista", () => {
+  const s = (status: Parameters<typeof proximoPasso>[0]["status"], custosPendentes = 0, aberta = false) => ({
+    status,
+    custosPendentes,
+    medicao: aberta ? { referencia: "2026-12", status: "ABERTA" as const } : null,
+  });
+
+  it("chama só quem faz aquele passo", () => {
+    const vez = (x: ReturnType<typeof s>) =>
+      (["ADMIN", "OPERACIONAL", "ORCAMENTO"] as const).filter((p) => proximoPasso(x, p).suaVez);
+    expect(vez(s("REGISTRADO"))).toEqual(["ORCAMENTO"]);
+    expect(vez(s("ORCADO"))).toEqual(["ADMIN"]);
+    expect(vez(s("APROVADO"))).toEqual(["OPERACIONAL"]);
+    expect(vez(s("AUTORIZADO"))).toEqual(["ADMIN"]);
+    expect(vez(s("AUTORIZADO", 0, true))).toEqual([]);
+    expect(vez(s("CANCELADO", 2))).toEqual([]);
+  });
+
+  it("custo pendente chama o administrador, sem perder a conta", () => {
+    expect(proximoPasso(s("ORCADO", 1), "ADMIN").texto).toBe("Aprove o serviço e 1 custo");
+    expect(proximoPasso(s("AUTORIZADO", 2, true), "ADMIN")).toEqual({ texto: "Aprove 2 custos", suaVez: true });
+    expect(proximoPasso(s("AUTORIZADO", 2, true), "OPERACIONAL").texto).toBe("Na medição de dezembro/2026");
+  });
+
+  it("não fala de valor final para quem não é administrador", () => {
+    for (const papel of ["OPERACIONAL", "ORCAMENTO"] as const) {
+      for (const st of ["REGISTRADO", "ORCADO", "APROVADO", "AUTORIZADO", "MEDIDO"] as const) {
+        expect(proximoPasso(s(st, 1), papel).texto).not.toMatch(/valor final/i);
+      }
+    }
   });
 });

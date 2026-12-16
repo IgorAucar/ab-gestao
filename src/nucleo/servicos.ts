@@ -265,7 +265,7 @@ export async function adicionarCusto(ator: Ator, servicoId: string, dados: Dados
       tx,
       servicoId,
       ator.id,
-      ehAdmin ? "Custo lançado" : "Custo lançado (aguardando aprovação)",
+      ehAdmin ? "Custo lançado" : "Custo lançado (falta aprovação)",
       `${data.descricao}: ${formatarCentavos(dados.valorCentavos)}`,
     );
     return tx.itemCusto.create({

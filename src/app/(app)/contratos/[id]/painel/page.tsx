@@ -92,30 +92,30 @@ export default async function PainelFinanceiro({
       tipo: "atencao",
     },
     e.aguardandoEnvio.qtd > 0 && {
-      texto: `${plural(e.aguardandoEnvio.qtd, "medição", "medições")} com valor a enviar para a nota`,
+      texto: `${plural(e.aguardandoEnvio.qtd, "medição com valor", "medições com valor")} para enviar à empresa da nota`,
       valor: e.aguardandoEnvio.valor,
       href: `/contratos/${id}`,
       tipo: "atencao",
     },
     e.aguardandoNota.qtd > 0 && {
-      texto: `${plural(e.aguardandoNota.qtd, "medição esperando", "medições esperando")} a nota`,
+      texto: `${plural(e.aguardandoNota.qtd, "medição sem", "medições sem")} a nota`,
       valor: e.aguardandoNota.valor,
       href: `/contratos/${id}`,
       tipo: "info",
     },
     e.aguardandoRecebimento.qtd > 0 && {
-      texto: `${plural(e.aguardandoRecebimento.qtd, "medição esperando", "medições esperando")} o pagamento`,
+      texto: `${plural(e.aguardandoRecebimento.qtd, "medição", "medições")} para receber`,
       valor: e.aguardandoRecebimento.valor,
       href: `/contratos/${id}`,
       tipo: "info",
     },
     a.servicosAguardandoAprovacao > 0 && {
-      texto: `${plural(a.servicosAguardandoAprovacao, "serviço esperando", "serviços esperando")} sua aprovação`,
+      texto: `${plural(a.servicosAguardandoAprovacao, "serviço", "serviços")} para aprovar`,
       href: `/`,
       tipo: "atencao",
     },
     a.custosPendentes > 0 && {
-      texto: `${plural(a.custosPendentes, "custo esperando", "custos esperando")} sua aprovação`,
+      texto: `${plural(a.custosPendentes, "custo", "custos")} para aprovar`,
       href: `/`,
       tipo: "atencao",
     },
@@ -215,15 +215,15 @@ export default async function PainelFinanceiro({
       <div className="painel-tres">
         <Secao titulo="A receber" icone={<HandCoins aria-hidden="true" />}>
           <dl className="pares">
-            <dt>Valor a enviar para a nota ({e.aguardandoEnvio.qtd})</dt>
+            <dt>Falta enviar o valor ({e.aguardandoEnvio.qtd})</dt>
             <dd>
               <Valor centavos={e.aguardandoEnvio.valor} />
             </dd>
-            <dt>Esperando a nota ({e.aguardandoNota.qtd})</dt>
+            <dt>Falta a nota ({e.aguardandoNota.qtd})</dt>
             <dd>
               <Valor centavos={e.aguardandoNota.valor} />
             </dd>
-            <dt>Esperando o pagamento ({e.aguardandoRecebimento.qtd})</dt>
+            <dt>Falta receber ({e.aguardandoRecebimento.qtd})</dt>
             <dd>
               <Valor centavos={e.aguardandoRecebimento.valor} />
             </dd>
@@ -233,7 +233,7 @@ export default async function PainelFinanceiro({
             </dd>
             {e.diferencaRecebimento > 0 && (
               <>
-                <dt>Diferença cobrado × recebido (retenções)</dt>
+                <dt>Descontado no pagamento (retenções)</dt>
                 <dd>
                   <Valor centavos={e.diferencaRecebimento} />
                 </dd>
@@ -248,7 +248,7 @@ export default async function PainelFinanceiro({
             <dd>
               <Valor centavos={g.pago} />
             </dd>
-            <dt className="recuo">despesas gerais (sem serviço)</dt>
+            <dt className="recuo">sendo despesas gerais, sem serviço</dt>
             <dd className="recuo">
               <Valor centavos={lucro.despesasGerais} />
             </dd>
@@ -256,7 +256,7 @@ export default async function PainelFinanceiro({
             <dd className={g.atrasado > 0 ? "negativo" : ""}>
               <Valor centavos={g.atrasado} />
             </dd>
-            <dt className="total">Total a pagar (todas em aberto)</dt>
+            <dt className="total">Total a pagar</dt>
             <dd className="total">
               <Valor centavos={g.aPagar} />
             </dd>
@@ -365,7 +365,7 @@ export default async function PainelFinanceiro({
         </Secao>
       </div>
       <p className="secao-nota">
-        {temEstimativa && "* Parte do custo ainda é estimativa (custo aprovado que não virou conta a pagar). "}
+        {temEstimativa && "* Lucro estimado: há custo aprovado que ainda não virou conta a pagar. "}
         Atualizado em {formatarDataHora(p.geradoEm)}.
       </p>
     </>

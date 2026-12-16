@@ -273,6 +273,10 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 - Ações da linha (pagar, editar, anexar) ficam numa fileira de botões
   secundários de 44 px, não em links soltos.
 
+- **Serviços do contrato:** número | nome e local | situação e próximo passo |
+  valor (só ADMIN) | seta. O próximo passo vem de `proximoPasso` (domínio) e
+  fica em `--cor-acao` 600 só quando é a vez de quem está lendo.
+
 ### 5.8 Tabelas (`.tabela`)
 - Texto 14 px; cabeçalho 12.5/600 secundário, sem caixa alta, com divisória
   `--cor-borda-forte` abaixo.
@@ -367,3 +371,16 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 3. Ajustar tela por tela, conferindo no computador (1366 px) e no celular
    (390 px), com foto de antes e depois.
 4. Rodar typecheck, testes, build e o teste pelas telas a cada etapa.
+
+---
+
+## Textos
+
+- Um nome só para cada coisa: o que está parado é sempre **"Falta …"** (Falta
+  orçamento, Falta aprovação, Falta a nota); nunca "aguardando" ou "esperando".
+- Selo com no máximo 2 ou 3 palavras. Quem faz e o que fazer vai ao lado, no
+  próximo passo.
+- Falar com quem lê: "Faça o orçamento" para quem faz, "Com a equipe de
+  orçamento" para os outros.
+- Botão diz o que acontece, com o mesmo nome em todas as telas ("Novo serviço").
+- Não citar um contrato específico (DNIT) em texto que vale para todos.

@@ -12,7 +12,7 @@ export type Categoria =
   | "OUTRO";
 
 export const NOMES_CATEGORIA: Record<Categoria, string> = {
-  MATERIAL: "Compras nas lojas / material",
+  MATERIAL: "Compras de material",
   MAO_DE_OBRA: "Mão de obra",
   TERCEIRIZADO: "Terceirizados",
   EQUIPE: "Pagamentos da equipe",
@@ -93,8 +93,8 @@ export function etapaCobranca(m: {
 }
 
 export const NOMES_ETAPA_COBRANCA: Record<EtapaCobranca, string> = {
-  ENVIAR_VALOR: "Enviar valor à empresa da nota",
-  AGUARDANDO_NOTA: "Esperando a nota",
-  AGUARDANDO_RECEBIMENTO: "Esperando o pagamento",
+  ENVIAR_VALOR: "Falta enviar o valor",
+  AGUARDANDO_NOTA: "Falta a nota",
+  AGUARDANDO_RECEBIMENTO: "Falta receber",
   RECEBIDA: "Recebida",
 };
