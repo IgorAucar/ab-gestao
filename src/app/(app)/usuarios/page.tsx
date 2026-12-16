@@ -50,13 +50,13 @@ export default async function Usuarios() {
         meta="Quem entra no sistema e o que cada um pode ver."
         acoes={
           <a href="#novo-usuario" className="botao botao-primario">
-            Cadastrar pessoa
+            Novo usuário
           </a>
         }
       />
 
       <div className="colunas">
-        <Secao titulo="Pessoas" extra={<span className="suave pequeno">{usuarios.length} cadastradas</span>}>
+        <Secao titulo="Pessoas" extra={<span className="suave pequeno">{usuarios.length} {usuarios.length === 1 ? "cadastrada" : "cadastradas"}</span>}>
           <ul className="lista">
             {usuarios.map((u) => (
               <li key={u.id}>

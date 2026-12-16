@@ -143,14 +143,14 @@ export default async function FichaServico({
         <div className="avisos-topo">
           {aviso.novo && (
             <p className="aviso aviso-ok" role="status">
-              <span>Serviço registrado. Agora lance as cotações e a mão de obra em Custos.</span>
+              <span>Serviço registrado. Agora lance em Custos as cotações e a mão de obra.</span>
             </p>
           )}
           {aviso.fotosFalharam && (
             <p className="aviso aviso-erro" role="alert">
               <span>
-                {aviso.fotosFalharam} foto(s) não foram enviadas por causa do formato ou do tamanho (até 15 MB). Envie de
-                novo em Anexos.
+                {aviso.fotosFalharam === "1" ? "1 foto não foi enviada" : `${aviso.fotosFalharam} fotos não foram enviadas`}:
+                formato não aceito ou mais de 15 MB. Envie de novo em Fotos e documentos.
               </span>
             </p>
           )}
@@ -163,17 +163,13 @@ export default async function FichaServico({
           { nome: s.contrato.nome, href: `/contratos/${s.contrato.id}` },
           { nome: `Serviço nº ${s.numero}` },
         ]}
-        titulo={
-          <>
-            nº {s.numero} · {s.titulo}
-          </>
-        }
+        titulo={s.titulo}
         meta={
           <span className="cabecalho-servico">
             <EtiquetaStatus status={s.status} />
             <span>{s.local}</span>
             <span>
-              registrado por {s.criadoPor} em {formatarData(s.criadoEm)}
+              Registrado por {s.criadoPor} em {formatarData(s.criadoEm)}
             </span>
           </span>
         }
@@ -189,18 +185,18 @@ export default async function FichaServico({
           <section className={classePasso}>
             {(s.status === "REGISTRADO" || s.status === "ORCADO") && (
               <>
-                <h2>{s.status === "REGISTRADO" ? "Falta o orçamento inicial" : "Orçamento registrado"}</h2>
+                <h2>{s.status === "REGISTRADO" ? "Falta o orçamento" : "Falta a aprovação"}</h2>
                 {s.status === "ORCADO" && (
                   <p>
                     Orçamento de{" "}
                     <strong>
                       <Valor centavos={s.valorOrcado} />
                     </strong>
-                    . Agora o administrador aprova e define o valor final.
+                    . {ehAdmin ? "Confira os custos e defina o valor final." : "Agora é com o administrador."}
                   </p>
                 )}
                 {s.status === "REGISTRADO" && !pode(ator.papel, "servicos.orcamento") && (
-                  <p>O orçamento é feito pelo time de orçamento.</p>
+                  <p>Está com a equipe de orçamento. Depois segue para aprovação.</p>
                 )}
                 {pode(ator.papel, "servicos.orcamento") &&
                   (() => {
@@ -227,8 +223,14 @@ export default async function FichaServico({
               <div className="bloco-admin">
                 <h3>Aprovar e definir o valor final</h3>
                 <p>
-                  Custos lançados: <Valor centavos={s.totais.custosAprovados + s.totais.custosPendentes} />. Ao aprovar, os
-                  custos pendentes também ficam aprovados.
+                  {s.custos.length === 0 ? (
+                    "Nenhum custo foi lançado neste serviço ainda."
+                  ) : (
+                    <>
+                      Custos lançados: <Valor centavos={s.totais.custosAprovados + s.totais.custosPendentes} />. Ao aprovar o
+                      serviço, você aprova também todos esses custos.
+                    </>
+                  )}
                 </p>
                 <Formulario acao={aprovar} botao="Aprovar serviço" enviando="Aprovando…">
                   {sid}
@@ -239,8 +241,12 @@ export default async function FichaServico({
 
             {s.status === "APROVADO" && (
               <>
-                <h2>Falta o aval da fiscal do DNIT</h2>
-                <p>Quando a fiscal autorizar, registre aqui. Depois o serviço pode entrar na medição do mês.</p>
+                <h2>Falta a autorização da fiscal</h2>
+                <p>
+                  {pode(ator.papel, "servicos.autorizacaoFiscal")
+                    ? "Quando a fiscal autorizar, registre a data aqui. Depois disso o serviço já pode ser cobrado."
+                    : "Quando a fiscal autorizar, o serviço já pode ser cobrado."}
+                </p>
                 {pode(ator.papel, "servicos.autorizacaoFiscal") && (
                   <Formulario acao={autorizar} botao="Registrar autorização">
                     {sid}
@@ -262,11 +268,11 @@ export default async function FichaServico({
 
             {s.status === "AUTORIZADO" && (
               <>
-                <h2>{s.medicao ? "Na medição em montagem" : "Pronto para a medição"}</h2>
+                <h2>{s.medicao ? "Já está na medição" : "Pronto para cobrar"}</h2>
                 <p>
                   Autorizado pela fiscal em {s.autorizacaoData ? formatarData(s.autorizacaoData, true) : "—"}
                   {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
-                  {s.medicao ? <>Está na medição de {linkMedicao}.</> : "Pode ser incluído na medição do mês."}
+                  {s.medicao ? <>Entra na cobrança de {linkMedicao} quando a medição for fechada.</> : ehAdmin ? "Inclua na medição do mês." : "Agora o administrador inclui na medição do mês."}
                 </p>
                 {podeIncluir &&
                   (medicaoAberta ? (
@@ -283,7 +289,7 @@ export default async function FichaServico({
                         Mês da medição
                         <input name="referencia" type="month" defaultValue={mesAtualManaus()} required />
                       </label>
-                      <p className="dica">Não há medição em montagem neste contrato. Ela é aberta já com este serviço.</p>
+                      <p className="dica">Ainda não há medição aberta neste contrato. Ela já começa com este serviço.</p>
                     </Formulario>
                   ))}
               </>
@@ -299,7 +305,7 @@ export default async function FichaServico({
             {s.status === "CANCELADO" && (
               <>
                 <h2>Serviço cancelado</h2>
-                <p>O motivo está no histórico.</p>
+                <p>Veja o motivo no histórico.</p>
               </>
             )}
           </section>
@@ -316,7 +322,7 @@ export default async function FichaServico({
           >
             {s.custos.length === 0 ? (
               <Vazio titulo="Nenhum custo lançado.">
-                {podeCustos ? "Lance as cotações de material e a mão de obra logo abaixo." : undefined}
+                {podeCustos ? "Lance as cotações e a mão de obra aqui embaixo." : undefined}
               </Vazio>
             ) : (
               <ul className="lista lista-custos">
@@ -337,7 +343,7 @@ export default async function FichaServico({
                         {c.aprovado ? (
                           <Etiqueta cor="pago">Aprovado</Etiqueta>
                         ) : (
-                          <Etiqueta cor="vencendo">{c.substituiId ? "Mudança aguardando aprovação" : "Aguardando aprovação"}</Etiqueta>
+                          <Etiqueta cor="vencendo">{c.substituiId ? "Mudança: falta aprovação" : "Falta aprovação"}</Etiqueta>
                         )}
                         {c.temConta && <Etiqueta cor="andamento">Em contas a pagar</Etiqueta>}
                       </span>
@@ -360,7 +366,7 @@ export default async function FichaServico({
                       )}
                       {podeCustos && (
                         <details className="abrir">
-                          <summary>{c.aprovado && !ehAdmin ? "Mudou o valor? Pedir alteração" : "Alterar"}</summary>
+                          <summary>{c.aprovado && !ehAdmin ? "Mudou o valor? Peça a alteração" : "Alterar"}</summary>
                           <Formulario acao={mudarCusto} botao="Salvar alteração">
                             {sid}
                             <input type="hidden" name="itemId" value={c.id} />
@@ -418,8 +424,8 @@ export default async function FichaServico({
           {ehAdmin && (
             <Secao titulo="Contas a pagar deste serviço" icone={<ReceiptText aria-hidden="true" />}>
               {s.contas.length === 0 ? (
-                <Vazio titulo="Nenhuma conta ligada.">
-                  Use &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou ligue uma conta a este serviço em{" "}
+                <Vazio titulo="Nenhuma conta a pagar ainda.">
+                  Toque em &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou lance a conta em{" "}
                   <Link href={`/contratos/${s.contrato.id}/contas`}>Contas a pagar</Link>.
                 </Vazio>
               ) : (
@@ -456,7 +462,7 @@ export default async function FichaServico({
           {/* ---------- anexos ---------- */}
           <Secao titulo="Fotos e documentos" icone={<Paperclip aria-hidden="true" />}>
             {s.anexos.length === 0 ? (
-              <Vazio titulo="Nenhum anexo.">{podeAnexar ? "Envie fotos do local, cotações ou documentos." : undefined}</Vazio>
+              <Vazio titulo="Nenhuma foto ou documento.">{podeAnexar ? "Envie as fotos do local, cotações e documentos." : undefined}</Vazio>
             ) : (
               <ul className="lista-anexos">
                 {s.anexos.map((a) => (
@@ -495,7 +501,7 @@ export default async function FichaServico({
             )}
             {podeAnexar && (
               <details className="abrir abrir-painel esp-acima-4">
-                <summary>Enviar anexo</summary>
+                <summary>Enviar fotos ou documentos</summary>
                 <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
                   {sid}
                   <label>
@@ -534,7 +540,7 @@ export default async function FichaServico({
               </dd>
               {s.totais.custosPendentes > 0 && (
                 <>
-                  <dt>Custos a aprovar</dt>
+                  <dt>Custos para aprovar</dt>
                   <dd className="negativo">
                     <Valor centavos={s.totais.custosPendentes} />
                   </dd>
@@ -567,9 +573,8 @@ export default async function FichaServico({
             </dl>
             {ehAdmin && s.totais.custoEstimado > 0 && (
               <p className="secao-nota">
-                O lucro usa as contas ligadas; custos aprovados que ainda não viraram conta entram como estimativa (
-                <Valor centavos={s.totais.custoEstimado} />
-                ).
+                O lucro ainda é uma estimativa: <Valor centavos={s.totais.custoEstimado} /> em custos aprovados não viraram
+                conta a pagar.
               </p>
             )}
             {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (

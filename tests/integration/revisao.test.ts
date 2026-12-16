@@ -103,14 +103,14 @@ describe.skipIf(!temBanco)("revisão geral (integração)", () => {
   });
 
   describe("tela inicial e painel não repetem a mesma pendência", () => {
-    it("custo de serviço ainda não aprovado aparece só em 'Aguardando sua aprovação'", async () => {
+    it("custo de serviço ainda não aprovado aparece só em 'Falta sua aprovação'", async () => {
       const s = await criarServico(bruno, contratoId, { titulo: "Calhas", local: "Galpão" });
       await adicionarCusto(bruno, s.id, { tipo: "MATERIAL", descricao: "Calhas", valorCentavos: 10000 });
       await registrarOrcamento(carol, s.id, 20000);
 
       const grupos = await pendencias(neto);
-      const emAprovacao = grupos.find((g) => g.titulo === "Aguardando sua aprovação")!;
-      const custos = grupos.find((g) => g.titulo === "Custos esperando aprovação");
+      const emAprovacao = grupos.find((g) => g.titulo === "Falta sua aprovação")!;
+      const custos = grupos.find((g) => g.titulo === "Custos para aprovar");
       expect(emAprovacao.itens.map((i) => i.id)).toContain(s.id);
       expect(custos?.itens.map((i) => i.id) ?? []).not.toContain(s.id);
 
@@ -121,7 +121,7 @@ describe.skipIf(!temBanco)("revisão geral (integração)", () => {
       await aprovarServico(neto, s.id, 30000);
       await adicionarCusto(bruno, s.id, { tipo: "MAO_DE_OBRA", descricao: "Ajudante", valorCentavos: 5000 });
       const depois = await pendencias(neto);
-      expect(depois.find((g) => g.titulo === "Custos esperando aprovação")!.itens.map((i) => i.id)).toContain(s.id);
+      expect(depois.find((g) => g.titulo === "Custos para aprovar")!.itens.map((i) => i.id)).toContain(s.id);
       expect((await obterPainelFinanceiro(neto, contratoId)).alertas.custosPendentes).toBe(antes + 1);
     });
   });

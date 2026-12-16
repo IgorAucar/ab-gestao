@@ -116,7 +116,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
 
       {fixos.length === 0 && (
         <Vazio titulo="Nenhum pagamento fixo cadastrado.">
-          {gerencia ? "Cadastre os salários acima; as contas de cada mês aparecem sozinhas em Contas a pagar." : undefined}
+          {gerencia ? "Cadastre os salários acima. As contas de cada mês são criadas sozinhas em Contas a pagar." : undefined}
         </Vazio>
       )}
 
@@ -140,7 +140,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                     <span className="linha-titulo">{f.pessoa}</span>
                     <span className="linha-sub">
                       <span>{NOMES_REGRA[f.regra]}</span>
-                      {f.usuario && <span>avisa {f.usuario.nome}</span>}
+                      {f.usuario && <span>{f.usuario.nome} vê este aviso</span>}
                       {!f.ativo && <span>desativado</span>}
                     </span>
                   </span>

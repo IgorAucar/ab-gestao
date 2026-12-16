@@ -10,8 +10,8 @@ export default async function Lembretes() {
   return (
     <>
       <Cabecalho
-        titulo="Lembretes de vencimento"
-        meta="Avisos 7 dias antes, 1 dia antes, no dia e quando atrasa. Somem quando a conta é paga."
+        titulo="Lembretes"
+        meta="O que está atrasado e o que vence nos próximos 7 dias."
       />
       <div className="largura-texto">
         <ListaLembretes grupos={grupos} comLinks={pode(usuario.papel, "financeiro.gerenciar")} />

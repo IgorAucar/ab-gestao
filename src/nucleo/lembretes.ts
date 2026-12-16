@@ -5,7 +5,7 @@
 // - Quem recebe um pagamento fixo: o próprio pagamento.
 import type { Prisma } from "@prisma/client";
 import { somarDias } from "@/dominio/calendario";
-import { NOMES_SITUACAO, type Situacao } from "@/dominio/financeiro";
+import type { Situacao } from "@/dominio/financeiro";
 import { pode, type Ator } from "@/dominio/permissoes";
 import { hojeManaus } from "@/lib/datas";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +16,16 @@ export type Lembrete = DespesaDTO & { contrato: { id: string; nome: string } };
 export type GrupoLembretes = { situacao: Situacao; titulo: string; itens: Lembrete[] };
 
 const ORDEM: Situacao[] = ["ATRASADA", "VENCE_HOJE", "VENCE_AMANHA", "VENCE_7_DIAS"];
+
+// Serve para contas e para pagamentos, um ou vários: por isso sem gênero nem plural.
+const TITULOS: Record<Situacao, string> = {
+  ATRASADA: "Em atraso",
+  VENCE_HOJE: "Para hoje",
+  VENCE_AMANHA: "Para amanhã",
+  VENCE_7_DIAS: "Nos próximos 7 dias",
+  A_VENCER: "Mais para a frente",
+  PAGA: "Já pagos",
+};
 
 function escopo(ator: Ator): Prisma.DespesaWhereInput | null {
   if (pode(ator.papel, "financeiro.gerenciar")) return {};
@@ -42,7 +52,7 @@ export async function lembretes(ator: Ator): Promise<GrupoLembretes[]> {
   const itens = await buscar(ator);
   return ORDEM.map((situacao) => ({
     situacao,
-    titulo: NOMES_SITUACAO[situacao],
+    titulo: TITULOS[situacao],
     itens: itens.filter((i) => i.situacao === situacao),
   })).filter((g) => g.itens.length > 0);
 }

@@ -15,7 +15,7 @@ export function ListaLembretes({
   if (grupos.length === 0) {
     return (
       <Vazio titulo="Nada vencendo nos próximos 7 dias.">
-        As contas aparecem aqui 7 dias antes do vencimento e somem quando são pagas.
+        Os avisos aparecem aqui 7 dias antes do vencimento e somem depois do pagamento.
       </Vazio>
     );
   }
@@ -36,7 +36,7 @@ export function ListaLembretes({
                     <span>
                       {titulo}
                       <span className="linha-sub">
-                        <span>vence {dataCurta(i.vencimento)}</span>
+                        <span>{g.situacao === "ATRASADA" ? "venceu em" : "vence em"} {dataCurta(i.vencimento)}</span>
                         {mostrarContrato && <span>{i.contrato.nome}</span>}
                       </span>
                     </span>

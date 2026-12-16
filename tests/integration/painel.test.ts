@@ -37,13 +37,13 @@ describe.skipIf(!temBanco)("painel 'precisa de atenção' (integração)", () =>
     Object.fromEntries((await pendencias(ator)).map((g) => [g.titulo, g.itens.map((i) => i.titulo)]));
 
   it("cada perfil vê o que é com ele", async () => {
-    expect(await titulos(carol)).toEqual({ "Aguardando orçamento": ["A registrar"] });
-    expect(await titulos(bruno)).toEqual({ "Aguardando autorização da fiscal": ["D aprovado"] });
+    expect(await titulos(carol)).toEqual({ "Falta orçamento": ["A registrar"] });
+    expect(await titulos(bruno)).toEqual({ "Falta autorização da fiscal": ["D aprovado"] });
     expect(await titulos(neto)).toEqual({
-      "Aguardando orçamento": ["A registrar"],
-      "Aguardando sua aprovação": ["B orçado"],
-      "Custos esperando aprovação": ["A registrar"],
-      "Aguardando autorização da fiscal": ["D aprovado"],
+      "Falta orçamento": ["A registrar"],
+      "Falta sua aprovação": ["B orçado"],
+      "Custos para aprovar": ["A registrar"],
+      "Falta autorização da fiscal": ["D aprovado"],
     });
     expect(await pendencias({ id: "x", papel: "RH" })).toEqual([]);
   });
