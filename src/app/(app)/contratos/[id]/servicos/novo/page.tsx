@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
+import { Cabecalho } from "@/componentes/ui";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
 import { obterContrato } from "@/nucleo/contratos";
@@ -13,12 +13,13 @@ export default async function NovoServico({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <p className="trilha">
-        <Link href="/">Início</Link> / <Link href={`/contratos/${id}`}>{contrato.nome}</Link> / Novo serviço
-      </p>
-      <h1>Novo serviço · {contrato.nome}</h1>
-      <section className="cartao">
-        <Formulario acao={novoServico} botao="Registrar serviço">
+      <Cabecalho
+        trilha={[{ nome: "Início", href: "/" }, { nome: contrato.nome, href: `/contratos/${id}` }, { nome: "Novo serviço" }]}
+        titulo="Novo serviço"
+        meta="Cotações das lojas e mão de obra você lança na ficha do serviço, logo depois."
+      />
+      <div className="folha folha-corpo folha-form">
+        <Formulario acao={novoServico} botao="Registrar serviço" enviando="Registrando…">
           <input type="hidden" name="contratoId" value={id} />
           <label>
             O que é o serviço
@@ -35,10 +36,10 @@ export default async function NovoServico({ params }: { params: Promise<{ id: st
           <label>
             Fotos do local (opcional)
             <input name="fotos" type="file" accept="image/*" multiple />
+            <span className="dica">No celular, dá para tirar a foto na hora.</span>
           </label>
         </Formulario>
-        <p className="suave">Cotações das lojas e mão de obra você lança na ficha do serviço, logo depois.</p>
-      </section>
+      </div>
     </>
   );
 }

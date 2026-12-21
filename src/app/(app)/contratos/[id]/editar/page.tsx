@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
+import { Cabecalho } from "@/componentes/ui";
 import { exigirPagina } from "@/lib/sessao-next";
 import { obterContrato } from "@/nucleo/contratos";
 import { ouNaoEncontrado } from "@/lib/paginas";
@@ -13,19 +13,25 @@ export default async function EditarContrato({ params }: { params: Promise<{ id:
 
   return (
     <>
-      <p className="trilha">
-        <Link href="/">Início</Link> / <Link href={`/contratos/${id}`}>{contrato.nome}</Link> / Editar
-      </p>
-      <h1>Editar contrato</h1>
-      <section className="cartao">
-        <Formulario acao={salvarContrato} botao="Salvar">
+      <Cabecalho
+        trilha={[{ nome: "Início", href: "/" }, { nome: contrato.nome, href: `/contratos/${id}` }, { nome: "Editar" }]}
+        titulo="Editar contrato"
+      />
+      <div className="folha folha-corpo folha-form">
+        <Formulario acao={salvarContrato} botao="Salvar alterações">
           <input type="hidden" name="id" value={id} />
           <CamposContrato contrato={contrato} />
-          <label className="linha">
-            <input type="checkbox" name="ativo" defaultChecked={contrato.ativo} /> Contrato ativo
+          <label className="opcao">
+            <input type="checkbox" name="ativo" defaultChecked={contrato.ativo} />
+            <span>
+              Contrato ativo
+              <span className="dica" style={{ display: "block" }}>
+                Desmarque quando o contrato terminar: ele sai do menu e não recebe serviços novos.
+              </span>
+            </span>
           </label>
         </Formulario>
-      </section>
+      </div>
     </>
   );
 }

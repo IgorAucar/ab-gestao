@@ -1,39 +1,68 @@
 import Link from "next/link";
-import { Etiqueta, Valor } from "@/componentes/ui";
+import { Contagem, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { COR_SITUACAO } from "@/dominio/financeiro";
-import { formatarData } from "@/lib/datas";
 import type { GrupoLembretes } from "@/nucleo/lembretes";
 
-export function ListaLembretes({ grupos, comLinks }: { grupos: GrupoLembretes[]; comLinks: boolean }) {
-  if (grupos.length === 0) return <p className="suave">Nenhum vencimento nos próximos 7 dias.</p>;
+export function ListaLembretes({
+  grupos,
+  comLinks,
+  mostrarContrato = true,
+}: {
+  grupos: GrupoLembretes[];
+  comLinks: boolean;
+  mostrarContrato?: boolean;
+}) {
+  if (grupos.length === 0) {
+    return (
+      <Vazio titulo="Nada vencendo nos próximos 7 dias.">
+        As contas aparecem aqui 7 dias antes do vencimento e somem quando são pagas.
+      </Vazio>
+    );
+  }
   return (
     <>
-      {grupos.map((g) => (
-        <div key={g.situacao} className="grupo-pendencia">
-          <h3>
-            <Etiqueta cor={COR_SITUACAO[g.situacao]}>{g.itens.length}</Etiqueta> {g.titulo}
-          </h3>
-          <ul className="lista-simples">
-            {g.itens.map((i) => (
-              <li key={i.id} className="lembrete">
-                <span>
-                  {comLinks ? (
-                    <Link href={`/contratos/${i.contrato.id}/contas`}>{i.descricao}</Link>
-                  ) : (
-                    i.descricao
-                  )}{" "}
-                  <span className="suave">
-                    · {i.contrato.nome} · vence {formatarData(new Date(`${i.vencimento}T00:00:00Z`), true)}
-                  </span>
-                </span>
-                <strong>
-                  <Valor centavos={i.valor} />
-                </strong>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {grupos.map((g) => {
+        const cor = COR_SITUACAO[g.situacao];
+        return (
+          <div key={g.situacao} className="grupo">
+            <h3 className="grupo-titulo">
+              <Contagem cor={cor} n={g.itens.length} /> {g.titulo}
+            </h3>
+            <ul className="lista">
+              {g.itens.map((i) => {
+                const titulo = <span className="linha-titulo">{i.descricao}</span>;
+                const conteudo = (
+                  <>
+                    <span>
+                      {titulo}
+                      <span className="linha-sub">
+                        <span>vence {dataCurta(i.vencimento)}</span>
+                        {mostrarContrato && <span>{i.contrato.nome}</span>}
+                      </span>
+                    </span>
+                    <span className="linha-valor">
+                      <Valor centavos={i.valor} />
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={i.id} className={`lembrete com-marca marca-${cor}`}>
+                    {comLinks ? (
+                      <Link href={`/contratos/${i.contrato.id}/contas`} className="linha">
+                        {conteudo}
+                      </Link>
+                    ) : (
+                      <div className="linha">
+                        {conteudo}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </>
   );
 }

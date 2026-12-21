@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
-import { CampoDinheiro, Etiqueta, EtiquetaStatus, Numero, Valor } from "@/componentes/ui";
+import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { nomeReferencia } from "@/dominio/medicao";
 import { pode } from "@/dominio/permissoes";
-import { podeNoStatus } from "@/dominio/servico";
+import { podeNoStatus, type StatusServico } from "@/dominio/servico";
 import { somarDias } from "@/dominio/calendario";
 import { COR_SITUACAO, NOMES_SITUACAO } from "@/dominio/financeiro";
 import { formatarData, formatarDataHora, hojeManaus } from "@/lib/datas";
@@ -29,19 +29,48 @@ import { gerarConta } from "../../contas/actions";
 
 const ACEITA = "image/*,application/pdf,.doc,.docx,.xls,.xlsx";
 
+const CAMINHO: { status: StatusServico; nome: string }[] = [
+  { status: "REGISTRADO", nome: "Registrado" },
+  { status: "ORCADO", nome: "Orçado" },
+  { status: "APROVADO", nome: "Aprovado" },
+  { status: "AUTORIZADO", nome: "Autorizado pela fiscal" },
+  { status: "MEDIDO", nome: "Cobrado" },
+];
+
+function Caminho({ status }: { status: StatusServico }) {
+  if (status === "CANCELADO") return null;
+  const atual = CAMINHO.findIndex((c) => c.status === status);
+  return (
+    <ol className="caminho" aria-label="Etapas do serviço">
+      {CAMINHO.map((c, i) => (
+        <li
+          key={c.status}
+          className={i < atual || status === "MEDIDO" ? "feito" : i === atual ? "atual" : ""}
+          aria-current={i === atual ? "step" : undefined}
+        >
+          {c.nome}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function CamposCusto({ custo }: { custo?: CustoDTO }) {
   return (
     <>
-      <label>
-        Tipo
-        <select name="tipo" defaultValue={custo?.tipo ?? "MATERIAL"}>
-          {Object.entries(NOMES_TIPO_CUSTO).map(([tipo, nome]) => (
-            <option key={tipo} value={tipo}>
-              {nome}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="campos-2">
+        <label>
+          Tipo
+          <select name="tipo" defaultValue={custo?.tipo ?? "MATERIAL"}>
+            {Object.entries(NOMES_TIPO_CUSTO).map(([tipo, nome]) => (
+              <option key={tipo} value={tipo}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <CampoDinheiro nome="valor" rotulo="Valor (R$)" valor={custo?.valor} />
+      </div>
       <label>
         Descrição
         <input name="descricao" defaultValue={custo?.descricao} placeholder="Ex.: 40 telhas fibrocimento" required />
@@ -50,7 +79,6 @@ function CamposCusto({ custo }: { custo?: CustoDTO }) {
         Fornecedor / quem executa
         <input name="fornecedor" defaultValue={custo?.fornecedor ?? ""} placeholder="Ex.: Loja X" />
       </label>
-      <CampoDinheiro nome="valor" rotulo="Valor (R$)" valor={custo?.valor} />
     </>
   );
 }
@@ -74,394 +102,517 @@ export default async function FichaServico({
 
   const podeCustos = pode(ator.papel, "servicos.custos") && podeNoStatus(s.status, "custos");
   const podeAnexar = pode(ator.papel, "servicos.anexar") && s.status !== "CANCELADO";
+  const podeEditar = pode(ator.papel, "servicos.registrar") && podeNoStatus(s.status, "editar");
+  const podeCancelar = pode(ator.papel, "servicos.cancelar") && podeNoStatus(s.status, "cancelar");
+  const linkMedicao =
+    s.medicao &&
+    (ehAdmin ? (
+      <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link>
+    ) : (
+      nomeReferencia(s.medicao.referencia)
+    ));
+
+  // Quem age agora? Se for a pessoa logada, o bloco ganha destaque.
+  const temAcaoAqui =
+    ((s.status === "REGISTRADO" || s.status === "ORCADO") && pode(ator.papel, "servicos.orcamento")) ||
+    (s.status === "ORCADO" && pode(ator.papel, "servicos.aprovar")) ||
+    (s.status === "APROVADO" && pode(ator.papel, "servicos.autorizacaoFiscal"));
+  const classePasso =
+    s.status === "MEDIDO" ? "passo passo-concluido" : temAcaoAqui ? "passo" : "passo passo-parado";
 
   return (
     <>
-      <p className="trilha">
-        <Link href="/">Início</Link> / <Link href={`/contratos/${s.contrato.id}`}>{s.contrato.nome}</Link> / Serviço nº{" "}
-        {s.numero}
-      </p>
-
-      {aviso.novo && <p className="aviso aviso-ok">Serviço registrado. Agora lance as cotações e a mão de obra.</p>}
-      {aviso.fotosFalharam && (
-        <p className="aviso aviso-erro">
-          {aviso.fotosFalharam} foto(s) não foram enviadas (formato ou tamanho). Tente de novo em Anexos.
-        </p>
+      {(aviso.novo || aviso.fotosFalharam) && (
+        <div className="avisos-topo">
+          {aviso.novo && (
+            <p className="aviso aviso-ok" role="status">
+              <span>Serviço registrado. Agora lance as cotações e a mão de obra em Custos.</span>
+            </p>
+          )}
+          {aviso.fotosFalharam && (
+            <p className="aviso aviso-erro" role="alert">
+              <span>
+                {aviso.fotosFalharam} foto(s) não foram enviadas por causa do formato ou do tamanho (até 15 MB). Envie de
+                novo em Anexos.
+              </span>
+            </p>
+          )}
+        </div>
       )}
 
-      <h1>
-        nº {s.numero} · {s.titulo}
-      </h1>
-      <p className="cabecalho-servico">
-        <EtiquetaStatus status={s.status} />
-        <span className="suave">
-          {s.local} · registrado por {s.criadoPor} em {formatarData(s.criadoEm)}
-        </span>
-      </p>
-      {s.descricao && <p className="descricao">{s.descricao}</p>}
-
-      {/* ---------- próximo passo ---------- */}
-      <section className="cartao passo">
-        <h2>Próximo passo</h2>
-
-        {(s.status === "REGISTRADO" || s.status === "ORCADO") && (
+      <Cabecalho
+        trilha={[
+          { nome: "Início", href: "/" },
+          { nome: s.contrato.nome, href: `/contratos/${s.contrato.id}` },
+          { nome: `Serviço nº ${s.numero}` },
+        ]}
+        titulo={
           <>
-            {s.status === "REGISTRADO" && <p>Aguardando o orçamento inicial.</p>}
-            {s.status === "ORCADO" && (
-              <p>
-                Orçamento: <strong><Valor centavos={s.valorOrcado} /></strong>. Aguardando aprovação do administrador.
+            nº {s.numero} · {s.titulo}
+          </>
+        }
+        meta={
+          <span className="cabecalho-servico" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", alignItems: "center" }}>
+            <EtiquetaStatus status={s.status} />
+            <span>{s.local}</span>
+            <span>
+              registrado por {s.criadoPor} em {formatarData(s.criadoEm)}
+            </span>
+          </span>
+        }
+      />
+
+      <Caminho status={s.status} />
+
+      <div className="colunas">
+        <div>
+          {s.descricao && <p className="descricao">{s.descricao}</p>}
+
+          {/* ---------- próximo passo ---------- */}
+          <section className={classePasso}>
+            {(s.status === "REGISTRADO" || s.status === "ORCADO") && (
+              <>
+                <h2>{s.status === "REGISTRADO" ? "Falta o orçamento inicial" : "Orçamento registrado"}</h2>
+                {s.status === "ORCADO" && (
+                  <p>
+                    Orçamento de{" "}
+                    <strong>
+                      <Valor centavos={s.valorOrcado} />
+                    </strong>
+                    . Agora o administrador aprova e define o valor final.
+                  </p>
+                )}
+                {s.status === "REGISTRADO" && !pode(ator.papel, "servicos.orcamento") && (
+                  <p>O orçamento é feito pelo time de orçamento.</p>
+                )}
+                {pode(ator.papel, "servicos.orcamento") &&
+                  (() => {
+                    const form = (
+                      <Formulario acao={orcar} botao={s.status === "ORCADO" ? "Corrigir orçamento" : "Registrar orçamento"}>
+                        {sid}
+                        <CampoDinheiro nome="valor" rotulo="Valor total do orçamento (R$)" valor={s.valorOrcado} />
+                        <label>
+                          Cálculo do orçamento (opcional)
+                          <input name="calculo" type="file" accept={ACEITA} />
+                        </label>
+                      </Formulario>
+                    );
+                    return s.status === "ORCADO" ? (
+                      <details className="abrir">
+                        <summary>Corrigir o orçamento</summary>
+                        {form}
+                      </details>
+                    ) : (
+                      form
+                    );
+                  })()}
+              </>
+            )}
+
+            {s.status === "ORCADO" && pode(ator.papel, "servicos.aprovar") && (
+              <div className="bloco-admin">
+                <h3>Aprovar e definir o valor final</h3>
+                <p>
+                  Custos lançados: <Valor centavos={s.totais.custosAprovados + s.totais.custosPendentes} />. Ao aprovar, os
+                  custos pendentes também ficam aprovados.
+                </p>
+                <Formulario acao={aprovar} botao="Aprovar serviço" enviando="Aprovando…">
+                  {sid}
+                  <CampoDinheiro nome="valorFinal" rotulo="Valor final a cobrar (R$)" />
+                </Formulario>
+              </div>
+            )}
+
+            {s.status === "APROVADO" && (
+              <>
+                <h2>Falta o aval da fiscal do DNIT</h2>
+                <p>Quando a fiscal autorizar, registre aqui. Depois o serviço pode entrar na medição do mês.</p>
+                {pode(ator.papel, "servicos.autorizacaoFiscal") && (
+                  <Formulario acao={autorizar} botao="Registrar autorização">
+                    {sid}
+                    <div className="campos-2">
+                      <label>
+                        Data da autorização
+                        <input name="data" type="date" defaultValue={hojeManaus()} max={hojeManaus()} required />
+                      </label>
+                      <label>
+                        Referência (nº do ofício, e-mail)
+                        <input name="referencia" />
+                      </label>
+                    </div>
+                    <label>
+                      Documento da autorização (opcional)
+                      <input name="documento" type="file" accept={ACEITA} />
+                    </label>
+                  </Formulario>
+                )}
+              </>
+            )}
+
+            {s.status === "AUTORIZADO" && (
+              <>
+                <h2>{s.medicao ? "Na medição em montagem" : "Pronto para a medição"}</h2>
+                <p>
+                  Autorizado pela fiscal em {s.autorizacaoData ? formatarData(s.autorizacaoData, true) : "—"}
+                  {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
+                  {s.medicao ? <>Está na medição de {linkMedicao}.</> : "Pode ser incluído na medição do mês."}
+                </p>
+              </>
+            )}
+
+            {s.status === "MEDIDO" && s.medicao && (
+              <>
+                <h2>Serviço cobrado</h2>
+                <p>Cobrado na medição de {linkMedicao}.</p>
+              </>
+            )}
+
+            {s.status === "CANCELADO" && (
+              <>
+                <h2>Serviço cancelado</h2>
+                <p>O motivo está no histórico.</p>
+              </>
+            )}
+          </section>
+
+          {/* ---------- custos ---------- */}
+          <Secao
+            titulo="Custos"
+            extra={
+              <span className="suave pequeno">
+                aprovados <Valor centavos={s.totais.custosAprovados} />
+              </span>
+            }
+          >
+            {s.custos.length === 0 ? (
+              <Vazio titulo="Nenhum custo lançado.">
+                {podeCustos ? "Lance as cotações de material e a mão de obra logo abaixo." : undefined}
+              </Vazio>
+            ) : (
+              <ul className="lista lista-custos">
+                {s.custos.map((c) => (
+                  <li key={c.id}>
+                    <div className="linha">
+                      <span>
+                        <span className="linha-titulo">{c.descricao}</span>
+                        <span className="linha-sub">
+                          <span>{NOMES_TIPO_CUSTO[c.tipo]}</span>
+                          {c.fornecedor && <span>{c.fornecedor}</span>}
+                        </span>
+                      </span>
+                      <span className="linha-valor">
+                        <Valor centavos={c.valor} />
+                      </span>
+                      <span className="linha-marcas">
+                        {c.aprovado ? (
+                          <Etiqueta cor="pago">Aprovado</Etiqueta>
+                        ) : (
+                          <Etiqueta cor="vencendo">{c.substituiId ? "Mudança aguardando aprovação" : "Aguardando aprovação"}</Etiqueta>
+                        )}
+                        {c.temConta && <Etiqueta cor="andamento">Em contas a pagar</Etiqueta>}
+                      </span>
+                    </div>
+                    <div className="acoes-linha">
+                      {!c.aprovado && pode(ator.papel, "servicos.aprovar") && podeNoStatus(s.status, "custos") && (
+                        <Formulario acao={aprovarItem} botao="Aprovar" variante="linha">
+                          {sid}
+                          <input type="hidden" name="itemId" value={c.id} />
+                        </Formulario>
+                      )}
+                      {ehAdmin && c.aprovado && !c.temConta && (
+                        <Formulario acao={gerarConta} botao="Gerar conta a pagar" variante="linha" estiloBotao="secundario">
+                          {sid}
+                          <input type="hidden" name="itemId" value={c.id} />
+                          <label>
+                            vence em <input name="vencimento" type="date" defaultValue={somarDias(hojeManaus(), 7)} required />
+                          </label>
+                        </Formulario>
+                      )}
+                      {podeCustos && (
+                        <details className="abrir">
+                          <summary>{c.aprovado && !ehAdmin ? "Mudou o valor? Pedir alteração" : "Alterar"}</summary>
+                          <Formulario acao={mudarCusto} botao="Salvar alteração">
+                            {sid}
+                            <input type="hidden" name="itemId" value={c.id} />
+                            <CamposCusto custo={c} />
+                          </Formulario>
+                        </details>
+                      )}
+                      {podeCustos && (!c.aprovado || ehAdmin) && (
+                        <Formulario
+                          acao={removerItem}
+                          botao="Retirar"
+                          variante="linha"
+                          estiloBotao="secundario"
+                          confirmar={`Retirar o custo "${c.descricao}"?`}
+                        >
+                          {sid}
+                          <input type="hidden" name="itemId" value={c.id} />
+                        </Formulario>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {podeCustos && (
+              <details className="abrir abrir-painel" open={s.custos.length === 0}>
+                <summary>Lançar custo</summary>
+                <Formulario acao={novoCusto} botao="Lançar custo" limparAoSalvar>
+                  {sid}
+                  <CamposCusto />
+                  <label>
+                    Cotação ou proposta da loja (opcional)
+                    <input name="cotacao" type="file" accept={ACEITA} />
+                  </label>
+                </Formulario>
+              </details>
+            )}
+
+            {s.custosAnteriores.length > 0 && (
+              <details className="abrir" style={{ marginTop: "0.5rem" }}>
+                <summary>Custos substituídos ou retirados ({s.custosAnteriores.length})</summary>
+                <ul className="lista">
+                  {s.custosAnteriores.map((c) => (
+                    <li key={c.id} className="linha suave">
+                      <span>{c.descricao}</span>
+                      <span className="cifra">
+                        <Valor centavos={c.valor} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </Secao>
+
+          {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
+          {ehAdmin && (
+            <Secao titulo="Contas a pagar deste serviço">
+              {s.contas.length === 0 ? (
+                <Vazio titulo="Nenhuma conta ligada.">
+                  Use &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou ligue uma conta a este serviço em{" "}
+                  <Link href={`/contratos/${s.contrato.id}/contas`}>Contas a pagar</Link>.
+                </Vazio>
+              ) : (
+                <div className="rolagem">
+                  <table className="tabela">
+                    <thead>
+                      <tr>
+                        <th>Conta</th>
+                        <th>Vencimento</th>
+                        <th className="direita">Valor</th>
+                        <th className="direita">Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {s.contas.map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.descricao}</td>
+                          <td>{dataCurta(c.vencimento)}</td>
+                          <td className="direita">
+                            <Valor centavos={c.valor} />
+                          </td>
+                          <td className="direita">
+                            <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Secao>
+          )}
+
+          {/* ---------- anexos ---------- */}
+          <Secao titulo="Fotos e documentos">
+            {s.anexos.length === 0 ? (
+              <Vazio titulo="Nenhum anexo.">{podeAnexar ? "Envie fotos do local, cotações ou documentos." : undefined}</Vazio>
+            ) : (
+              <ul className="lista-anexos">
+                {s.anexos.map((a) => (
+                  <li key={a.id}>
+                    <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" tabIndex={-1} aria-hidden="true">
+                      {a.mime.startsWith("image/") ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={`/api/anexos/${a.id}`} alt="" className="miniatura" loading="lazy" />
+                      ) : (
+                        <span className="icone-arquivo">{a.nomeOriginal.split(".").pop()?.toUpperCase()}</span>
+                      )}
+                    </a>
+                    <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" className="nome-anexo">
+                      {a.nomeOriginal}
+                    </a>
+                    <span className="suave">
+                      {NOMES_TIPO_ANEXO[a.tipo as keyof typeof NOMES_TIPO_ANEXO] ?? a.tipo}, {tamanho(a.tamanho)}
+                      <br />
+                      {a.enviadoPor}, {formatarDataHora(a.criadoEm)}
+                    </span>
+                    {(a.enviadoPorId === ator.id || ehAdmin) && (
+                      <Formulario
+                        acao={apagarAnexo}
+                        botao="Apagar"
+                        variante="linha"
+                        estiloBotao="secundario"
+                        confirmar={`Apagar o anexo "${a.nomeOriginal}"?`}
+                      >
+                        {sid}
+                        <input type="hidden" name="anexoId" value={a.id} />
+                      </Formulario>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {podeAnexar && (
+              <details className="abrir abrir-painel" style={{ marginTop: "1rem" }}>
+                <summary>Enviar anexo</summary>
+                <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
+                  {sid}
+                  <label>
+                    Tipo
+                    <select name="tipo" defaultValue="FOTO">
+                      {Object.entries(NOMES_TIPO_ANEXO).map(([tipo, nome]) => (
+                        <option key={tipo} value={tipo}>
+                          {nome}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Arquivos
+                    <input name="arquivos" type="file" accept={ACEITA} multiple required />
+                    <span className="dica">Fotos, PDF, Word ou Excel, até 15 MB cada.</span>
+                  </label>
+                </Formulario>
+              </details>
+            )}
+          </Secao>
+        </div>
+
+        <aside className="colunas-lado">
+          <Secao titulo="Valores">
+            <dl className="pares valores-servico">
+              <dt>Orçamento inicial</dt>
+              <dd>
+                <Valor centavos={s.valorOrcado} />
+              </dd>
+              <dt>Custos aprovados</dt>
+              <dd>
+                <Valor centavos={s.totais.custosAprovados} />
+              </dd>
+              {s.totais.custosPendentes > 0 && (
+                <>
+                  <dt>Custos a aprovar</dt>
+                  <dd className="negativo">
+                    <Valor centavos={s.totais.custosPendentes} />
+                  </dd>
+                </>
+              )}
+              {ehAdmin && s.totais.custoReal > 0 && (
+                <>
+                  <dt>Gasto em contas a pagar</dt>
+                  <dd>
+                    <Valor centavos={s.totais.custoReal} />
+                  </dd>
+                </>
+              )}
+              {ehAdmin && s.valorFinal != null && (
+                <>
+                  <dt className="total">Valor final</dt>
+                  <dd className="total" data-valor="final">
+                    <Valor centavos={s.valorFinal} />
+                  </dd>
+                </>
+              )}
+              {ehAdmin && s.totais.lucro != null && (
+                <>
+                  <dt className="total">Lucro</dt>
+                  <dd className={`total ${s.totais.lucro < 0 ? "negativo" : "positivo"}`} data-valor="lucro">
+                    <Valor centavos={s.totais.lucro} />
+                  </dd>
+                </>
+              )}
+            </dl>
+            {ehAdmin && s.totais.custoEstimado > 0 && (
+              <p className="secao-nota">
+                O lucro usa as contas ligadas; custos aprovados que ainda não viraram conta entram como estimativa (
+                <Valor centavos={s.totais.custoEstimado} />
+                ).
               </p>
             )}
-            {pode(ator.papel, "servicos.orcamento") && (
-              <Formulario acao={orcar} botao={s.status === "ORCADO" ? "Corrigir orçamento" : "Registrar orçamento"}>
-                {sid}
-                <CampoDinheiro nome="valor" rotulo="Valor total do orçamento (R$)" valor={s.valorOrcado} />
-                <label>
-                  Cálculo do orçamento (opcional)
-                  <input name="calculo" type="file" accept={ACEITA} />
-                </label>
-              </Formulario>
+            {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (
+              <details className="abrir" style={{ marginTop: "0.75rem" }}>
+                <summary>Ajustar valor final</summary>
+                <Formulario acao={ajustarValorFinal} botao="Salvar valor final">
+                  {sid}
+                  <CampoDinheiro nome="valorFinal" rotulo="Valor final a cobrar (R$)" valor={s.valorFinal} />
+                </Formulario>
+              </details>
             )}
-          </>
-        )}
+          </Secao>
 
-        {s.status === "ORCADO" && pode(ator.papel, "servicos.aprovar") && (
-          <div className="bloco-admin">
-            <h3>Aprovar e definir o valor final</h3>
-            <p className="suave">
-              Custos lançados: <Valor centavos={s.totais.custosAprovados + s.totais.custosPendentes} />. Ao aprovar, os
-              custos pendentes também ficam aprovados.
-            </p>
-            <Formulario acao={aprovar} botao="Aprovar serviço">
-              {sid}
-              <CampoDinheiro nome="valorFinal" rotulo="Valor final a cobrar (R$)" />
-            </Formulario>
-          </div>
-        )}
-
-        {s.status === "APROVADO" && (
-          <>
-            <p>Aprovado. Aguardando o aval da fiscal do DNIT.</p>
-            {pode(ator.papel, "servicos.autorizacaoFiscal") && (
-              <Formulario acao={autorizar} botao="Registrar autorização">
-                {sid}
-                <label>
-                  Data da autorização
-                  <input name="data" type="date" defaultValue={hojeManaus()} max={hojeManaus()} required />
-                </label>
-                <label>
-                  Referência (nº do ofício, e-mail, observação)
-                  <input name="referencia" />
-                </label>
-                <label>
-                  Documento da autorização (opcional)
-                  <input name="documento" type="file" accept={ACEITA} />
-                </label>
-              </Formulario>
-            )}
-          </>
-        )}
-
-        {s.status === "AUTORIZADO" && (
-          <p>
-            Autorizado pela fiscal em {s.autorizacaoData ? formatarData(s.autorizacaoData, true) : "—"}
-            {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
-            {s.medicao ? (
-              <>
-                Está na medição de{" "}
-                {ehAdmin ? <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link> : nomeReferencia(s.medicao.referencia)}{" "}
-                (em montagem).
-              </>
-            ) : (
-              "Pronto para entrar na medição do mês."
-            )}
-          </p>
-        )}
-
-        {s.status === "MEDIDO" && s.medicao && (
-          <p>
-            Cobrado na medição de{" "}
-            {ehAdmin ? <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link> : nomeReferencia(s.medicao.referencia)}.
-          </p>
-        )}
-
-        {s.status === "CANCELADO" && <p>Serviço cancelado (veja o motivo no histórico).</p>}
-      </section>
-
-      {/* ---------- valores (financeiro só para o ADMIN) ---------- */}
-      <section className="numeros">
-        <Numero titulo="Orçamento inicial" centavos={s.valorOrcado ?? 0} />
-        <Numero titulo="Custos aprovados" centavos={s.totais.custosAprovados} />
-        {s.totais.custosPendentes > 0 && <Numero titulo="Custos a aprovar" centavos={s.totais.custosPendentes} alerta />}
-        {ehAdmin && s.totais.custoReal > 0 && <Numero titulo="Gasto em contas a pagar" centavos={s.totais.custoReal} />}
-        {ehAdmin && s.valorFinal != null && <Numero titulo="Valor final" centavos={s.valorFinal} destaque />}
-        {ehAdmin && s.totais.lucro != null && (
-          <Numero titulo="Lucro" centavos={s.totais.lucro} alerta={s.totais.lucro < 0} />
-        )}
-      </section>
-
-      {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (
-        <details className="cartao detalhes">
-          <summary>Ajustar valor final</summary>
-          <Formulario acao={ajustarValorFinal} botao="Salvar valor final">
-            {sid}
-            <CampoDinheiro nome="valorFinal" rotulo="Valor final a cobrar (R$)" valor={s.valorFinal} />
-          </Formulario>
-        </details>
-      )}
-
-      {/* ---------- custos ---------- */}
-      <section className="cartao">
-        <h2>Custos (cotações e mão de obra)</h2>
-        {s.custos.length === 0 ? (
-          <p className="suave">Nenhum custo lançado.</p>
-        ) : (
-          <ul className="lista-custos">
-            {s.custos.map((c) => (
-              <li key={c.id}>
-                <div className="custo-linha">
-                  <span>
-                    <strong>{c.descricao}</strong>
-                    <span className="suave">
-                      {" "}
-                      · {NOMES_TIPO_CUSTO[c.tipo]}
-                      {c.fornecedor ? ` · ${c.fornecedor}` : ""}
-                    </span>
-                  </span>
-                  <strong>
-                    <Valor centavos={c.valor} />
-                  </strong>
-                </div>
-                <div className="custo-acoes">
-                  {c.aprovado ? (
-                    <Etiqueta cor="pago">Aprovado</Etiqueta>
-                  ) : (
-                    <Etiqueta cor="vencendo">{c.substituiId ? "Mudança aguardando aprovação" : "Aguardando aprovação"}</Etiqueta>
-                  )}
-                  {c.temConta && <Etiqueta cor="andamento">Em contas a pagar</Etiqueta>}
-                  {ehAdmin && c.aprovado && !c.temConta && (
-                    <Formulario acao={gerarConta} botao="Gerar conta a pagar" variante="linha" estiloBotao="secundario">
+          {(podeEditar || podeCancelar) && (
+            <Secao titulo="Dados do serviço">
+              <div style={{ display: "grid", gap: "0.25rem", paddingTop: "0.5rem" }}>
+                {podeEditar && (
+                  <details className="abrir">
+                    <summary>Editar dados do serviço</summary>
+                    <Formulario acao={salvarDados} botao="Salvar alterações">
                       {sid}
-                      <input type="hidden" name="itemId" value={c.id} />
                       <label>
-                        vence em <input name="vencimento" type="date" defaultValue={somarDias(hojeManaus(), 7)} required />
+                        O que é o serviço
+                        <input name="titulo" defaultValue={s.titulo} required />
                       </label>
-                    </Formulario>
-                  )}
-                  {!c.aprovado && pode(ator.papel, "servicos.aprovar") && podeNoStatus(s.status, "custos") && (
-                    <Formulario acao={aprovarItem} botao="Aprovar" variante="linha">
-                      {sid}
-                      <input type="hidden" name="itemId" value={c.id} />
-                    </Formulario>
-                  )}
-                  {podeCustos && (!c.aprovado || ehAdmin) && (
-                    <Formulario
-                      acao={removerItem}
-                      botao="Retirar"
-                      variante="linha"
-                      estiloBotao="secundario"
-                      confirmar={`Retirar o custo "${c.descricao}"?`}
-                    >
-                      {sid}
-                      <input type="hidden" name="itemId" value={c.id} />
-                    </Formulario>
-                  )}
-                </div>
-                {podeCustos && (
-                  <details className="detalhes">
-                    <summary>{c.aprovado && !ehAdmin ? "Mudou o valor? Pedir alteração" : "Alterar"}</summary>
-                    <Formulario acao={mudarCusto} botao="Salvar alteração">
-                      {sid}
-                      <input type="hidden" name="itemId" value={c.id} />
-                      <CamposCusto custo={c} />
+                      <label>
+                        Local
+                        <input name="local" defaultValue={s.local} required />
+                      </label>
+                      <label>
+                        Detalhes
+                        <textarea name="descricao" rows={3} defaultValue={s.descricao ?? ""} />
+                      </label>
                     </Formulario>
                   </details>
                 )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {s.custosAnteriores.length > 0 && (
-          <details className="detalhes">
-            <summary>Custos substituídos ou retirados ({s.custosAnteriores.length})</summary>
-            <ul className="lista-simples suave">
-              {s.custosAnteriores.map((c) => (
-                <li key={c.id}>
-                  {c.descricao}: <Valor centavos={c.valor} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-
-        {podeCustos && (
-          <details className="detalhes" open={s.custos.length === 0}>
-            <summary>Lançar custo</summary>
-            <Formulario acao={novoCusto} botao="Lançar custo" limparAoSalvar>
-              {sid}
-              <CamposCusto />
-              <label>
-                Cotação / proposta da loja (opcional)
-                <input name="cotacao" type="file" accept={ACEITA} />
-              </label>
-            </Formulario>
-          </details>
-        )}
-      </section>
-
-      {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
-      {ehAdmin && (
-        <section className="cartao">
-          <h2>Contas a pagar deste serviço</h2>
-          {s.contas.length === 0 ? (
-            <p className="suave">
-              Nenhuma conta ligada. Use "Gerar conta a pagar" num custo aprovado ou ligue uma conta a este serviço em{" "}
-              <Link href={`/contratos/${s.contrato.id}/contas`}>Contas a pagar</Link>.
-            </p>
-          ) : (
-            <table className="tabela">
-              <tbody>
-                {s.contas.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.descricao}</td>
-                    <td>{formatarData(new Date(`${c.vencimento}T00:00:00Z`), true)}</td>
-                    <td className="direita">
-                      <Valor centavos={c.valor} />
-                    </td>
-                    <td className="direita">
-                      <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="suave">
-            O lucro usa o valor das contas ligadas; custos aprovados que ainda não viraram conta entram como estimativa
-            (<Valor centavos={s.totais.custoEstimado} />).
-          </p>
-        </section>
-      )}
-
-      {/* ---------- anexos ---------- */}
-      <section className="cartao">
-        <h2>Anexos</h2>
-        {s.anexos.length === 0 ? (
-          <p className="suave">Nenhum anexo.</p>
-        ) : (
-          <ul className="lista-anexos">
-            {s.anexos.map((a) => (
-              <li key={a.id}>
-                <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener">
-                  {a.mime.startsWith("image/") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/anexos/${a.id}`} alt={a.nomeOriginal} className="miniatura" loading="lazy" />
-                  ) : (
-                    <span className="icone-arquivo">{a.nomeOriginal.split(".").pop()?.toUpperCase()}</span>
-                  )}
-                </a>
-                <div>
-                  <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener">
-                    {a.nomeOriginal}
-                  </a>
-                  <div className="suave">
-                    {NOMES_TIPO_ANEXO[a.tipo as keyof typeof NOMES_TIPO_ANEXO] ?? a.tipo} · {tamanho(a.tamanho)} · {a.enviadoPor},{" "}
-                    {formatarDataHora(a.criadoEm)}
-                  </div>
-                  {(a.enviadoPorId === ator.id || ehAdmin) && (
+                {podeCancelar && (
+                  <details className="abrir abrir-perigo">
+                    <summary>Cancelar serviço</summary>
                     <Formulario
-                      acao={apagarAnexo}
-                      botao="Apagar"
-                      variante="linha"
-                      estiloBotao="secundario"
-                      confirmar={`Apagar o anexo "${a.nomeOriginal}"?`}
+                      acao={cancelar}
+                      botao="Cancelar serviço"
+                      estiloBotao="perigo"
+                      confirmar="Cancelar este serviço? Ele sai da medição em montagem, se estiver nela."
                     >
                       {sid}
-                      <input type="hidden" name="anexoId" value={a.id} />
+                      <label>
+                        Motivo
+                        <input name="motivo" required />
+                      </label>
                     </Formulario>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {podeAnexar && (
-          <details className="detalhes">
-            <summary>Enviar anexo</summary>
-            <Formulario acao={enviarAnexos} botao="Enviar" limparAoSalvar>
-              {sid}
-              <label>
-                Tipo
-                <select name="tipo" defaultValue="FOTO">
-                  {Object.entries(NOMES_TIPO_ANEXO).map(([tipo, nome]) => (
-                    <option key={tipo} value={tipo}>
-                      {nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Arquivos (fotos, PDF, Word, Excel — até 15 MB cada)
-                <input name="arquivos" type="file" accept={ACEITA} multiple required />
-              </label>
-            </Formulario>
-          </details>
-        )}
-      </section>
+                  </details>
+                )}
+              </div>
+            </Secao>
+          )}
 
-      {/* ---------- editar / cancelar ---------- */}
-      {pode(ator.papel, "servicos.registrar") && podeNoStatus(s.status, "editar") && (
-        <details className="cartao detalhes">
-          <summary>Editar dados do serviço</summary>
-          <Formulario acao={salvarDados} botao="Salvar">
-            {sid}
-            <label>
-              O que é o serviço
-              <input name="titulo" defaultValue={s.titulo} required />
-            </label>
-            <label>
-              Local
-              <input name="local" defaultValue={s.local} required />
-            </label>
-            <label>
-              Detalhes
-              <textarea name="descricao" rows={3} defaultValue={s.descricao ?? ""} />
-            </label>
-          </Formulario>
-        </details>
-      )}
-
-      {pode(ator.papel, "servicos.cancelar") && podeNoStatus(s.status, "cancelar") && (
-        <details className="cartao detalhes">
-          <summary>Cancelar serviço</summary>
-          <Formulario
-            acao={cancelar}
-            botao="Cancelar serviço"
-            estiloBotao="perigo"
-            confirmar="Cancelar este serviço? Ele sai da medição em montagem, se estiver nela."
-          >
-            {sid}
-            <label>
-              Motivo
-              <input name="motivo" required />
-            </label>
-          </Formulario>
-        </details>
-      )}
-
-      {/* ---------- histórico ---------- */}
-      <section className="cartao">
-        <h2>Histórico</h2>
-        <ol className="historico">
-          {s.historico.map((h) => (
-            <li key={h.id}>
-              <span className="suave">{formatarDataHora(h.criadoEm)}</span> · <strong>{h.usuario}</strong>: {h.acao}
-              {h.detalhe ? <span className="suave"> — {h.detalhe}</span> : null}
-            </li>
-          ))}
-        </ol>
-      </section>
+          <Secao titulo="Histórico">
+            <ol className="historico" style={{ paddingTop: "0.75rem" }}>
+              {s.historico.map((h) => (
+                <li key={h.id}>
+                  <time>{formatarDataHora(h.criadoEm)}</time>
+                  <span>
+                    <strong>{h.usuario}</strong>: {h.acao}
+                  </span>
+                  {h.detalhe && <span className="suave">{h.detalhe}</span>}
+                </li>
+              ))}
+            </ol>
+          </Secao>
+        </aside>
+      </div>
     </>
   );
 }

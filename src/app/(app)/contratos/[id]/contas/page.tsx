@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Formulario } from "@/componentes/Formulario";
-import { CampoDinheiro, Etiqueta, Numero, Valor } from "@/componentes/ui";
+import { Cabecalho, CampoDinheiro, Etiqueta, Indicadores, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { somarDias } from "@/dominio/calendario";
 import { COR_SITUACAO, NOMES_CATEGORIA, NOMES_SITUACAO, precisaLembrete } from "@/dominio/financeiro";
-import { formatarData, hojeManaus } from "@/lib/datas";
+import { hojeManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
 import { NOMES_TIPO_ANEXO } from "@/nucleo/anexos";
@@ -23,30 +23,27 @@ import { CamposConta } from "../../../contas/CamposConta";
 import { AbasContrato } from "../AbasContrato";
 
 const FILTROS = [
-  { chave: "abertas", nome: "A pagar" },
-  { chave: "pagas", nome: "Pagas" },
-  { chave: "todas", nome: "Todas" },
+  { chave: "abertas", nome: "A pagar", vazio: "Nenhuma conta a pagar." },
+  { chave: "pagas", nome: "Pagas", vazio: "Nenhuma conta paga ainda." },
+  { chave: "todas", nome: "Todas", vazio: "Nenhuma conta lançada." },
 ] as const;
 
 const ACEITA = "image/*,application/pdf";
-
-function dataCurta(texto: string) {
-  return formatarData(new Date(`${texto}T00:00:00Z`), true);
-}
 
 export default async function ContasAPagar({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ filtro?: string; categoria?: string }>;
+  searchParams: Promise<{ filtro?: string; categoria?: string; lancar?: string }>;
 }) {
   const [{ id }, busca] = await Promise.all([params, searchParams]);
   const ator = await exigirPagina("financeiro.gerenciar");
   const contrato = await ouNaoEncontrado(obterContrato(ator, id));
   await garantirPagamentosFixos();
 
-  const filtro = FILTROS.find((f) => f.chave === busca.filtro)?.chave ?? "abertas";
+  const filtroAtual = FILTROS.find((f) => f.chave === busca.filtro) ?? FILTROS[0];
+  const filtro = filtroAtual.chave;
   const categoria = busca.categoria && busca.categoria in NOMES_CATEGORIA ? busca.categoria : undefined;
   const [todas, servicos] = await Promise.all([
     listarDespesas(ator, id, { situacao: "todas" }),
@@ -68,162 +65,194 @@ export default async function ContasAPagar({
     .sort((a, b) =>
       filtro === "pagas" ? (b.pagoEm ?? "").localeCompare(a.pagoEm ?? "") : a.vencimento.localeCompare(b.vencimento),
     );
-  const linkFiltro = (f: string, c?: string) =>
-    `/contratos/${id}/contas?filtro=${f}${c ? `&categoria=${c}` : ""}`;
+  const linkFiltro = (f: string, c?: string) => `/contratos/${id}/contas?filtro=${f}${c ? `&categoria=${c}` : ""}`;
 
   return (
     <>
-      <p className="trilha">
-        <Link href="/">Início</Link> / <Link href={`/contratos/${id}`}>{contrato.nome}</Link> / Contas a pagar
-      </p>
-      <h1>{contrato.nome}</h1>
+      <Cabecalho
+        trilha={[{ nome: "Início", href: "/" }, { nome: contrato.nome, href: `/contratos/${id}` }, { nome: "Contas a pagar" }]}
+        titulo={contrato.nome}
+        acoes={
+          <a href={`/contratos/${id}/contas?lancar=1#lancar`} className="botao botao-primario">
+            Lançar conta
+          </a>
+        }
+      />
       <AbasContrato id={id} papel={ator.papel} atual="contas" />
 
-      <section className="numeros">
-        <Numero titulo="Atrasadas" centavos={soma(atrasadas)} alerta={atrasadas.length > 0} />
-        <Numero titulo="Vencem em até 7 dias" centavos={soma(vencendo)} />
-        <Numero titulo="Total a pagar" centavos={soma(abertas)} />
-        <Numero titulo="Pago este mês" centavos={pagoNoMes} />
-      </section>
+      <Indicadores
+        rotulo="Resumo das contas"
+        itens={[
+          {
+            rotulo: "Atrasadas",
+            centavos: soma(atrasadas),
+            nota: atrasadas.length ? `${atrasadas.length} ${atrasadas.length === 1 ? "conta" : "contas"}` : "nenhuma",
+            alerta: atrasadas.length > 0,
+          },
+          {
+            rotulo: "Vencem em até 7 dias",
+            centavos: soma(vencendo),
+            nota: vencendo.length ? `${vencendo.length} ${vencendo.length === 1 ? "conta" : "contas"}` : "nenhuma",
+          },
+          { rotulo: "Total a pagar", centavos: soma(abertas), nota: `${abertas.length} em aberto` },
+          { rotulo: "Pago este mês", centavos: pagoNoMes },
+        ]}
+      />
 
-      <details className="cartao detalhes" open={todas.length === 0}>
+      <details id="lancar" className="abrir abrir-painel" open={todas.length === 0 || Boolean(busca.lancar)} style={{ marginBottom: "2rem" }}>
         <summary>Lançar conta a pagar</summary>
         <Formulario acao={novaConta} botao="Lançar conta" limparAoSalvar>
           <input type="hidden" name="contratoId" value={id} />
           <CamposConta servicos={opcoesServico} vencimentoPadrao={somarDias(hoje, 7)} />
           <label>
-            Boleto / nota da compra (opcional)
+            Boleto ou nota da compra (opcional)
             <input name="boleto" type="file" accept={ACEITA} />
           </label>
         </Formulario>
       </details>
 
-      <section className="cartao">
-        <nav className="abas">
-          {FILTROS.map((f) => (
-            <Link key={f.chave} href={linkFiltro(f.chave, categoria)} className={f.chave === filtro ? "aba ativa" : "aba"}>
-              {f.nome}
-            </Link>
-          ))}
-        </nav>
-        <nav className="abas abas-pequenas">
-          <Link href={linkFiltro(filtro)} className={!categoria ? "aba ativa" : "aba"}>
+      <section className="secao">
+        <div className="secao-topo" style={{ alignItems: "center" }}>
+          <nav className="filtros" aria-label="Situação">
+            {FILTROS.map((f) => (
+              <Link key={f.chave} href={linkFiltro(f.chave, categoria)} aria-current={f.chave === filtro ? "page" : undefined}>
+                {f.nome}
+              </Link>
+            ))}
+          </nav>
+          <span className="suave pequeno">
+            {lista.length} {lista.length === 1 ? "conta" : "contas"}
+          </span>
+        </div>
+        <nav className="filtros filtros-rolagem" aria-label="Categoria" style={{ margin: "0.75rem 0" }}>
+          <Link href={linkFiltro(filtro)} aria-current={!categoria ? "page" : undefined}>
             Todas as categorias
           </Link>
           {Object.entries(NOMES_CATEGORIA).map(([c, nome]) => (
-            <Link key={c} href={linkFiltro(filtro, c)} className={c === categoria ? "aba ativa" : "aba"}>
+            <Link key={c} href={linkFiltro(filtro, c)} aria-current={c === categoria ? "page" : undefined}>
               {nome}
             </Link>
           ))}
         </nav>
 
         {lista.length === 0 ? (
-          <p className="suave">Nenhuma conta aqui.</p>
+          <div className="folha">
+            <Vazio
+              titulo={categoria ? `Nenhuma conta de ${NOMES_CATEGORIA[categoria as keyof typeof NOMES_CATEGORIA]} aqui.` : filtroAtual.vazio}
+              acao={
+                filtro !== "pagas" && (
+                  <a href={`/contratos/${id}/contas?lancar=1#lancar`} className="botao botao-secundario botao-pequeno">
+                    Lançar conta
+                  </a>
+                )
+              }
+            >
+              {filtro === "abertas" && !categoria ? "Tudo pago. Novas contas aparecem aqui até serem pagas." : undefined}
+            </Vazio>
+          </div>
         ) : (
-          <ul className="lista-contas">
-            {lista.map((d) => (
-              <li key={d.id} className={`conta conta-${COR_SITUACAO[d.situacao]}`}>
-                <div className="conta-linha">
-                  <div>
-                    <strong>{d.descricao}</strong>
-                    <div className="suave">
-                      {NOMES_CATEGORIA[d.categoria]}
-                      {d.favorecido ? ` · ${d.favorecido}` : ""}
-                      {d.servico && (
-                        <>
-                          {" · "}
-                          <Link href={`/servicos/${d.servico.id}`}>serviço nº {d.servico.numero}</Link>
-                        </>
-                      )}
-                      {d.ajustadoManualmente ? " · valor ajustado neste mês" : ""}
-                    </div>
-                  </div>
-                  <div className="direita">
-                    <strong>
+          <ul className="lista folha lista-contas">
+            {lista.map((d) => {
+              const cor = COR_SITUACAO[d.situacao];
+              return (
+                <li key={d.id} className={`conta com-marca marca-${cor}`}>
+                  <div className="linha">
+                    <span>
+                      <span className="linha-titulo">{d.descricao}</span>
+                      <span className="linha-sub">
+                        <span>{NOMES_CATEGORIA[d.categoria]}</span>
+                        {d.favorecido && <span>{d.favorecido}</span>}
+                        {d.servico && <Link href={`/servicos/${d.servico.id}`}>serviço nº {d.servico.numero}</Link>}
+                        {d.ajustadoManualmente && <span>valor ajustado neste mês</span>}
+                      </span>
+                    </span>
+                    <span className="linha-valor">
                       <Valor centavos={d.pagoEm ? d.valorPago : d.valor} />
-                    </strong>
-                    <div className="suave">
-                      {d.pagoEm ? `pago em ${dataCurta(d.pagoEm)}` : `vence ${dataCurta(d.vencimento)}`}
-                    </div>
+                      <small>{d.pagoEm ? `pago em ${dataCurta(d.pagoEm)}` : `vence ${dataCurta(d.vencimento)}`}</small>
+                    </span>
+                    <span className="linha-marcas">
+                      <Etiqueta cor={cor}>{NOMES_SITUACAO[d.situacao]}</Etiqueta>
+                      {d.anexos.map((a) => (
+                        <a key={a.id} href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" className="pequeno">
+                          {NOMES_TIPO_ANEXO[a.tipo as keyof typeof NOMES_TIPO_ANEXO] ?? a.tipo}
+                        </a>
+                      ))}
+                    </span>
                   </div>
-                </div>
-                <div className="custo-acoes">
-                  <Etiqueta cor={COR_SITUACAO[d.situacao]}>{NOMES_SITUACAO[d.situacao]}</Etiqueta>
-                  {d.anexos.map((a) => (
-                    <a key={a.id} href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" className="link-anexo">
-                      {NOMES_TIPO_ANEXO[a.tipo as keyof typeof NOMES_TIPO_ANEXO] ?? a.tipo}
-                    </a>
-                  ))}
-                  {d.pagoEm && (
-                    <Formulario
-                      acao={desfazerPagamentoConta}
-                      botao="Desfazer pagamento"
-                      variante="linha"
-                      estiloBotao="secundario"
-                      confirmar="Desfazer o pagamento desta conta?"
-                    >
-                      <input type="hidden" name="despesaId" value={d.id} />
-                    </Formulario>
-                  )}
-                  {!d.pagoEm && !d.pagamentoFixoId && (
-                    <Formulario
-                      acao={excluirConta}
-                      botao="Excluir"
-                      variante="linha"
-                      estiloBotao="secundario"
-                      confirmar={`Excluir a conta "${d.descricao}"?`}
-                    >
-                      <input type="hidden" name="despesaId" value={d.id} />
-                    </Formulario>
-                  )}
-                </div>
 
-                {!d.pagoEm && (
-                  <details className="detalhes" data-acao="pagar">
-                    <summary>Marcar como paga</summary>
-                    <Formulario acao={pagarConta} botao="Confirmar pagamento">
-                      <input type="hidden" name="despesaId" value={d.id} />
-                      <label>
-                        Data do pagamento
-                        <input name="pagoEm" type="date" defaultValue={hoje} max={hoje} required />
-                      </label>
-                      <CampoDinheiro nome="valorPago" rotulo="Valor pago (R$)" valor={d.valor} />
-                      <label>
-                        Comprovante (opcional)
-                        <input name="comprovante" type="file" accept={ACEITA} />
-                      </label>
-                    </Formulario>
-                  </details>
-                )}
-                {!d.pagoEm && (
-                  <details className="detalhes">
-                    <summary>{d.pagamentoFixoId ? "Ajustar só este mês" : "Editar"}</summary>
-                    <Formulario acao={salvarConta} botao="Salvar">
-                      <input type="hidden" name="despesaId" value={d.id} />
-                      <CamposConta conta={d} servicos={opcoesServico} />
-                    </Formulario>
-                  </details>
-                )}
-                <details className="detalhes">
-                  <summary>Anexar arquivo</summary>
-                  <Formulario acao={anexarNaConta} botao="Enviar" limparAoSalvar>
-                    <input type="hidden" name="despesaId" value={d.id} />
-                    <label>
-                      Tipo
-                      <select name="tipo" defaultValue={d.pagoEm ? "COMPROVANTE" : "BOLETO"}>
-                        <option value="BOLETO">Boleto</option>
-                        <option value="COMPROVANTE">Comprovante de pagamento</option>
-                        <option value="OUTRO">Outro</option>
-                      </select>
-                    </label>
-                    <label>
-                      Arquivo
-                      <input name="arquivos" type="file" accept={ACEITA} required />
-                    </label>
-                  </Formulario>
-                </details>
-              </li>
-            ))}
+                  <div className="acoes-linha">
+                    {!d.pagoEm && (
+                      <details className="abrir" data-acao="pagar">
+                        <summary>Marcar como paga</summary>
+                        <Formulario acao={pagarConta} botao="Confirmar pagamento">
+                          <input type="hidden" name="despesaId" value={d.id} />
+                          <div className="campos-2">
+                            <label>
+                              Data do pagamento
+                              <input name="pagoEm" type="date" defaultValue={hoje} max={hoje} required />
+                            </label>
+                            <CampoDinheiro nome="valorPago" rotulo="Valor pago (R$)" valor={d.valor} />
+                          </div>
+                          <label>
+                            Comprovante (opcional)
+                            <input name="comprovante" type="file" accept={ACEITA} />
+                          </label>
+                        </Formulario>
+                      </details>
+                    )}
+                    {!d.pagoEm && (
+                      <details className="abrir">
+                        <summary>{d.pagamentoFixoId ? "Ajustar só este mês" : "Editar"}</summary>
+                        <Formulario acao={salvarConta} botao="Salvar alterações">
+                          <input type="hidden" name="despesaId" value={d.id} />
+                          <CamposConta conta={d} servicos={opcoesServico} />
+                        </Formulario>
+                      </details>
+                    )}
+                    <details className="abrir">
+                      <summary>Anexar arquivo</summary>
+                      <Formulario acao={anexarNaConta} botao="Enviar arquivo" limparAoSalvar enviando="Enviando…">
+                        <input type="hidden" name="despesaId" value={d.id} />
+                        <label>
+                          Tipo
+                          <select name="tipo" defaultValue={d.pagoEm ? "COMPROVANTE" : "BOLETO"}>
+                            <option value="BOLETO">Boleto</option>
+                            <option value="COMPROVANTE">Comprovante de pagamento</option>
+                            <option value="OUTRO">Outro</option>
+                          </select>
+                        </label>
+                        <label>
+                          Arquivo
+                          <input name="arquivos" type="file" accept={ACEITA} required />
+                        </label>
+                      </Formulario>
+                    </details>
+                    {d.pagoEm && (
+                      <Formulario
+                        acao={desfazerPagamentoConta}
+                        botao="Desfazer pagamento"
+                        variante="linha"
+                        estiloBotao="secundario"
+                        confirmar="Desfazer o pagamento desta conta? Ela volta para a lista a pagar."
+                      >
+                        <input type="hidden" name="despesaId" value={d.id} />
+                      </Formulario>
+                    )}
+                    {!d.pagoEm && !d.pagamentoFixoId && (
+                      <Formulario
+                        acao={excluirConta}
+                        botao="Excluir"
+                        variante="linha"
+                        estiloBotao="secundario"
+                        confirmar={`Excluir a conta "${d.descricao}"? Isso não pode ser desfeito.`}
+                      >
+                        <input type="hidden" name="despesaId" value={d.id} />
+                      </Formulario>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
