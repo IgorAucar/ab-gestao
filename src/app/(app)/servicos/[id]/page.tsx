@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, Coins, History, Paperclip, ReceiptText, SquarePen, Wallet } from "lucide-react";
+import { CampoArquivos } from "@/componentes/CampoArquivos";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { nomeReferencia } from "@/dominio/medicao";
@@ -207,10 +208,7 @@ export default async function FichaServico({
                       <Formulario acao={orcar} botao={s.status === "ORCADO" ? "Corrigir orçamento" : "Registrar orçamento"}>
                         {sid}
                         <CampoDinheiro nome="valor" rotulo="Valor total do orçamento (R$)" valor={s.valorOrcado} />
-                        <label>
-                          Cálculo do orçamento (opcional)
-                          <input name="calculo" type="file" accept={ACEITA} />
-                        </label>
+                        <CampoArquivos nome="calculo" rotulo="Cálculo do orçamento (opcional)" accept={ACEITA} />
                       </Formulario>
                     );
                     return s.status === "ORCADO" ? (
@@ -256,10 +254,7 @@ export default async function FichaServico({
                         <input name="referencia" />
                       </label>
                     </div>
-                    <label>
-                      Documento da autorização (opcional)
-                      <input name="documento" type="file" accept={ACEITA} />
-                    </label>
+                    <CampoArquivos nome="documento" rotulo="Documento da autorização (opcional)" accept={ACEITA} />
                   </Formulario>
                 )}
               </>
@@ -397,10 +392,7 @@ export default async function FichaServico({
                 <Formulario acao={novoCusto} botao="Lançar custo" limparAoSalvar>
                   {sid}
                   <CamposCusto />
-                  <label>
-                    Cotação ou proposta da loja (opcional)
-                    <input name="cotacao" type="file" accept={ACEITA} />
-                  </label>
+                  <CampoArquivos nome="cotacao" rotulo="Cotação ou proposta da loja (opcional)" accept={ACEITA} />
                 </Formulario>
               </details>
             )}
@@ -516,11 +508,13 @@ export default async function FichaServico({
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Arquivos
-                    <input name="arquivos" type="file" accept={ACEITA} multiple required />
-                    <span className="dica">Fotos, PDF, Word ou Excel, até 15 MB cada.</span>
-                  </label>
+                  <CampoArquivos
+                    nome="arquivos"
+                    rotulo="Arquivos"
+                    accept={ACEITA}
+                    obrigatorio
+                    dica="Pode mandar vários de uma vez: fotos, PDF, Word ou Excel, até 15 MB cada."
+                  />
                 </Formulario>
               </details>
             )}

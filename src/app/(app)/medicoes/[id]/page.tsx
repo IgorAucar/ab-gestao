@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CampoArquivos } from "@/componentes/CampoArquivos";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, Indicadores, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { NOMES_ETAPA_COBRANCA } from "@/dominio/financeiro";
@@ -104,10 +105,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                       <input name="data" type="date" defaultValue={hoje} max={hoje} required />
                     </label>
                   </div>
-                  <label>
-                    Arquivo da nota (PDF ou foto)
-                    <input name="arquivo" type="file" accept="application/pdf,image/*" />
-                  </label>
+                  <CampoArquivos nome="arquivo" rotulo="Arquivos da nota (PDF ou foto)" accept="application/pdf,image/*" />
                 </Formulario>
               )}
               {c.anexos.map((a) => (
