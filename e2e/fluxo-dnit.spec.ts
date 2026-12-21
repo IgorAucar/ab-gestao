@@ -84,7 +84,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
     await page.getByRole("link", { name: /DNIT/ }).first().click();
     await expect(page.locator(".regua-saldo")).toHaveCount(0); // Bruno não vê saldo
-    await page.getByRole("link", { name: "Novo serviço" }).click();
+    await page.getByRole("link", { name: "Novo serviço" }).first().click();
     await page.getByLabel("O que é o serviço").fill("Troca de telhado");
     await page.getByLabel("Local", { exact: true }).fill("Posto PRF km 12");
     // Várias fotos: a segunda escolha soma à primeira, e dá para tirar uma antes de enviar.
@@ -106,7 +106,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await custo.getByLabel("Valor (R$)").fill("3.000,00");
     await custo.locator("button[type=submit]").click();
     await expect(page.locator(".lista-custos")).toContainText("Telhas fibrocimento");
-    await expect(page.locator(".lista-custos")).toContainText("Aguardando aprovação");
+    await expect(page.locator(".lista-custos")).toContainText("Falta aprovação");
 
     // A foto está nos anexos e abre para quem está logado.
     await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText([/local\.png|telhado\.png/, /local\.png|telhado\.png/]);
@@ -130,7 +130,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("link", { name: /nº 1\s*Troca de telhado/ }).click();
     await passo(page).getByLabel("Valor total do orçamento (R$)").fill("7.000,00");
     await passo(page).getByRole("button", { name: "Registrar orçamento" }).click();
-    await expect(cabecalho(page)).toContainText("Aguardando aprovação");
+    await expect(cabecalho(page)).toContainText("Falta aprovação");
     await sair(page);
   });
 
@@ -139,7 +139,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.goto(urlServico);
     await passo(page).getByLabel("Valor final a cobrar (R$)").fill("80.000,00");
     await passo(page).getByRole("button", { name: "Aprovar serviço" }).click();
-    await expect(cabecalho(page)).toContainText("Aguardando autorização da fiscal");
+    await expect(cabecalho(page)).toContainText("Falta autorização");
     await expect(page.locator("[data-valor=lucro]")).toContainText("R$ 77.000,00");
     await expect(page.locator(".lista-custos")).toContainText("Aprovado");
     await sair(page);

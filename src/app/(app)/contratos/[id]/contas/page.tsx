@@ -149,7 +149,7 @@ export default async function ContasAPagar({
                 )
               }
             >
-              {filtro === "abertas" && !categoria ? "Tudo pago. Novas contas aparecem aqui até serem pagas." : undefined}
+              {filtro === "abertas" && !categoria ? "Está tudo pago. As próximas contas aparecem aqui." : undefined}
             </Vazio>
           </div>
         ) : (
@@ -169,7 +169,7 @@ export default async function ContasAPagar({
                         <span>{NOMES_CATEGORIA[d.categoria]}</span>
                         {d.favorecido && <span>{d.favorecido}</span>}
                         {d.servico && <Link href={`/servicos/${d.servico.id}`}>serviço nº {d.servico.numero}</Link>}
-                        {d.ajustadoManualmente && <span>valor ajustado neste mês</span>}
+                        {d.ajustadoManualmente && <span>valor só deste mês</span>}
                       </span>
                     </span>
                     <span className="linha-valor">
@@ -213,7 +213,7 @@ export default async function ContasAPagar({
                       </details>
                     )}
                     <details className="abrir">
-                      <summary>Anexar arquivo</summary>
+                      <summary>Enviar boleto ou comprovante</summary>
                       <Formulario acao={anexarNaConta} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
                         <input type="hidden" name="despesaId" value={d.id} />
                         <label>

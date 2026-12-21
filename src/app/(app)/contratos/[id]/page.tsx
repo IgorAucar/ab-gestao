@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, Etiqueta, EtiquetaStatus, Regua, Secao, Valor, Vazio } from "@/componentes/ui";
 import { NOMES_ETAPA_COBRANCA } from "@/dominio/financeiro";
 import { nomeReferencia } from "@/dominio/medicao";
 import { pode } from "@/dominio/permissoes";
-import type { StatusServico } from "@/dominio/servico";
+import { proximoPasso, type StatusServico } from "@/dominio/servico";
 import { formatarData, mesAtualManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
@@ -40,10 +41,12 @@ export default async function Contrato({
   const ehAdmin = pode(ator.papel, "medicoes.gerenciar");
   const podeRegistrar = pode(ator.papel, "servicos.registrar") && contrato.ativo;
 
-  const [servicos, medicoes] = await Promise.all([
-    listarServicos(ator, id, { status: filtroAtual.status }),
+  const [todos, medicoes] = await Promise.all([
+    listarServicos(ator, id),
     ehAdmin ? listarMedicoes(ator, id) : Promise.resolve([]),
   ]);
+  const doFiltro = (f: (typeof FILTROS)[number]) => todos.filter((s) => !f.status || f.status.includes(s.status));
+  const servicos = doFiltro(filtroAtual);
   const medicaoAberta = medicoes.find((m) => m.status === "ABERTA");
 
   const meta = [
@@ -63,7 +66,7 @@ export default async function Contrato({
             href={`/contratos/${id}?filtro=${f.chave}`}
             aria-current={f.chave === filtroAtual.chave ? "page" : undefined}
           >
-            {f.nome}
+            {f.nome} <span className="filtro-total">{doFiltro(f).length}</span>
           </Link>
         ))}
       </nav>
@@ -75,47 +78,39 @@ export default async function Contrato({
             filtroAtual.chave !== "cancelados" &&
             filtroAtual.chave !== "medidos" && (
               <Link href={`/contratos/${id}/servicos/novo`} className="botao botao-secundario botao-pequeno">
-                Registrar serviço
+                Novo serviço
               </Link>
             )
           }
         >
           {podeRegistrar && filtroAtual.chave !== "cancelados" && filtroAtual.chave !== "medidos"
-            ? "Registre o serviço com as fotos do local; depois vem o orçamento e a aprovação."
+            ? "Comece com o nome, o local e as fotos. O orçamento e a aprovação vêm depois."
             : undefined}
         </Vazio>
       ) : (
         <ul className="lista lista-servicos">
-          {servicos.map((s) => (
-            <li key={s.id}>
-              <Link href={`/servicos/${s.id}`} className="linha">
-                <span>
-                  <span className="linha-titulo">
-                    nº {s.numero} · {s.titulo}
+          {servicos.map((s) => {
+            const passo = proximoPasso(s, ator.papel);
+            return (
+              <li key={s.id}>
+                <Link href={`/servicos/${s.id}`} className={`linha linha-servico ${ehAdmin ? "com-valor" : ""}`}>
+                  <span className="numero-servico">nº {s.numero}</span>
+                  <span>
+                    <span className="linha-titulo">{s.titulo}</span>
+                    <span className="linha-sub">{s.local}</span>
                   </span>
-                  <span className="linha-sub">{s.local}</span>
-                </span>
-                {ehAdmin && s.valorFinal != null ? (
-                  <span className="linha-valor">
-                    <Valor centavos={s.valorFinal} />
+                  <span className="linha-situacao">
+                    <EtiquetaStatus status={s.status} />
+                    {passo.texto && <span className={passo.suaVez ? "sua-vez" : "suave"}>{passo.texto}</span>}
                   </span>
-                ) : (
-                  <span />
-                )}
-                <span className="linha-marcas">
-                  <EtiquetaStatus status={s.status} />
-                  {s.custosPendentes > 0 && (
-                    <Etiqueta cor="atrasado">
-                      {s.custosPendentes} {s.custosPendentes === 1 ? "custo a aprovar" : "custos a aprovar"}
-                    </Etiqueta>
+                  {ehAdmin && (
+                    <span className="linha-valor">{s.valorFinal != null && <Valor centavos={s.valorFinal} />}</span>
                   )}
-                  {s.medicao?.status === "ABERTA" && (
-                    <Etiqueta cor="andamento">Na medição de {nomeReferencia(s.medicao.referencia)}</Etiqueta>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
+                  <ChevronRight aria-hidden="true" className="seta" />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Secao>
@@ -189,7 +184,7 @@ export default async function Contrato({
               )}
               {medicoes.length === 0 ? (
                 <Vazio titulo="Nenhuma medição ainda.">
-                  Abra a medição do mês e inclua os serviços autorizados pela fiscal.
+                  Abra a medição do mês e inclua os serviços que a fiscal autorizou.
                 </Vazio>
               ) : (
                 <ul className="lista">

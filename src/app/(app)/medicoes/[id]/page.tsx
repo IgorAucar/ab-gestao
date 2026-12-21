@@ -45,7 +45,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
         }
         meta={
           aberta
-            ? "Inclua os serviços autorizados pela fiscal. O saldo do contrato só cai quando você fechar a medição."
+            ? "Inclua os serviços que a fiscal autorizou. O saldo do contrato só muda quando você fechar a medição."
             : undefined
         }
       />
@@ -149,7 +149,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                   </div>
                 </Formulario>
               ) : (
-                <span className="suave">Disponível depois de guardar a nota.</span>
+                <span className="suave">Guarde a nota primeiro.</span>
               )}
             </li>
           </ol>
@@ -170,7 +170,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
           <Secao titulo="Serviços nesta medição">
             {m.servicos.length === 0 ? (
               <Vazio titulo="Nenhum serviço incluído ainda.">
-                {aberta ? "Inclua os serviços autorizados listados ao lado." : undefined}
+                {aberta ? "Escolha em “Prontos para incluir”." : undefined}
               </Vazio>
             ) : (
               <ul className="lista">
@@ -178,9 +178,12 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                   <li key={s.id} className="linha">
                     <span>
                       <Link href={`/servicos/${s.id}`} className="linha-titulo">
-                        nº {s.numero} · {s.titulo}
+                        {s.titulo}
                       </Link>
-                      <span className="linha-sub">{s.local}</span>
+                      <span className="linha-sub">
+                        <span>nº {s.numero}</span>
+                        <span>{s.local}</span>
+                      </span>
                     </span>
                     <span className="linha-valor linha-valor-acoes">
                       <Valor centavos={s.valorFinal} />
@@ -207,8 +210,8 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
             <section className="passo">
               <h2>Fechar a medição</h2>
               <p>
-                Ao fechar, o total de {formatarCentavos(m.total)} sai do saldo do contrato e os serviços ficam marcados
-                como cobrados. Depois de fechada, a medição não pode mais ser alterada.
+                Ao fechar, o total de {formatarCentavos(m.total)} sai do saldo do contrato e os serviços passam
+                para Cobrados. Depois disso, a medição não pode mais ser alterada.
               </p>
               <Formulario
                 acao={fechar}
@@ -236,10 +239,10 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
 
         {aberta && (
           <aside className="colunas-lado">
-            <Secao titulo="Autorizados que podem entrar">
+            <Secao titulo="Prontos para incluir">
               {m.disponiveis.length === 0 ? (
-                <Vazio titulo="Nenhum outro serviço autorizado.">
-                  Os serviços aparecem aqui depois que a fiscal autoriza.
+                <Vazio titulo="Nenhum serviço para incluir.">
+                  Quando a fiscal autorizar um serviço, ele aparece aqui.
                 </Vazio>
               ) : (
                 <ul className="lista">
@@ -247,9 +250,10 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                     <li key={s.id} className="linha">
                       <span>
                         <Link href={`/servicos/${s.id}`} className="linha-titulo">
-                          nº {s.numero} · {s.titulo}
+                          {s.titulo}
                         </Link>
                         <span className="linha-sub">
+                          <span>nº {s.numero}</span>
                           <Valor centavos={s.valorFinal} />
                         </span>
                       </span>

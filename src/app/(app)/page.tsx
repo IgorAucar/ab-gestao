@@ -28,6 +28,11 @@ function plural(n: number, um: string, varios: string) {
   return `${n} ${n === 1 ? um : varios}`;
 }
 
+/** "a, b e c" */
+function emFrase(partes: string[]) {
+  return new Intl.ListFormat("pt-BR").format(partes);
+}
+
 function hojePorExtenso() {
   const texto = new Date().toLocaleDateString("pt-BR", {
     timeZone: "America/Manaus",
@@ -73,15 +78,15 @@ export default async function Inicio() {
   // Quem não cuida das contas vê só o próprio pagamento (ou os da equipe, no RH).
   const vencimentosTitulo = ehFinanceiro ? "Vencimentos" : ehRH ? "Pagamentos da equipe" : "Seu pagamento";
   const palavra = ehFinanceiro
-    ? { atrasada: ["conta atrasada", "contas atrasadas"], vencendo: ["conta vencendo", "contas vencendo"] }
+    ? { atrasada: ["conta atrasada", "contas atrasadas"], vencendo: ["conta para vencer", "contas para vencer"] }
     : ehRH
       ? {
-          atrasada: ["pagamento da equipe atrasado", "pagamentos da equipe atrasados"],
-          vencendo: ["pagamento da equipe vencendo", "pagamentos da equipe vencendo"],
+          atrasada: ["pagamento atrasado", "pagamentos atrasados"],
+          vencendo: ["pagamento previsto", "pagamentos previstos"],
         }
       : {
-          atrasada: ["pagamento seu atrasado", "pagamentos seus atrasados"],
-          vencendo: ["pagamento seu vencendo", "pagamentos seus vencendo"],
+          atrasada: ["pagamento atrasado", "pagamentos atrasados"],
+          vencendo: ["pagamento previsto", "pagamentos previstos"],
         };
   const itensAtrasados = avisos.find((g) => g.situacao === "ATRASADA")?.itens ?? [];
   const itensVencendo = avisos.filter((g) => g.situacao !== "ATRASADA").flatMap((g) => g.itens);
@@ -115,12 +120,17 @@ export default async function Inicio() {
     </section>
   );
 
+  // Uma frase com o que importa hoje.
+  const partes: string[] = [];
+  if (atrasadas) partes.push(plural(atrasadas, palavra.atrasada[0], palavra.atrasada[1]));
+  if (vencendo) partes.push(plural(vencendo, palavra.vencendo[0], palavra.vencendo[1]));
+
   // RH (e quem não vê contratos): só os pagamentos.
   if (!pode(usuario.papel, "contratos.ver")) {
     return (
       <>
         {saudacao(
-          avisos.length ? "Estes são os pagamentos que vencem nos próximos dias." : "Nenhum pagamento vencendo agora.",
+          partes.length ? `A equipe tem ${emFrase(partes)}.` : "Nenhum pagamento da equipe vence nos próximos 7 dias.",
           pode(usuario.papel, "equipe.ver") && (
             <Link href="/equipe" className="botao botao-secundario">
               Ver pagamentos da equipe
@@ -139,19 +149,15 @@ export default async function Inicio() {
   const totalPendencias = grupos.reduce((s, g) => s + g.itens.length, 0);
   const unico = ativos.length === 1 ? ativos[0] : undefined;
 
-  // Uma frase com o que importa hoje.
-  const partes: string[] = [];
-  if (atrasadas) partes.push(plural(atrasadas, palavra.atrasada[0], palavra.atrasada[1]));
-  if (vencendo) partes.push(plural(vencendo, palavra.vencendo[0], palavra.vencendo[1]));
-  if (totalPendencias) partes.push(plural(totalPendencias, "serviço esperando você", "serviços esperando você"));
-  const resumo = partes.length ? `Hoje: ${partes.join(", ")}.` : "Nada pendente com você agora.";
+  if (totalPendencias) partes.push(plural(totalPendencias, "serviço para dar andamento", "serviços para dar andamento"));
+  const resumo = partes.length ? `Você tem ${emFrase(partes)}.` : "Tudo em dia. Nada depende de você agora.";
 
   // Números do dia: cada um leva para onde se resolve.
   const numeros: Numero[] = [
     {
       rotulo: "Esperando você",
       valor: String(totalPendencias),
-      nota: totalPendencias ? "serviços para andar" : "tudo em dia",
+      nota: totalPendencias ? "para dar andamento" : "tudo em dia",
       icone: ListChecks,
       href: "#precisa-de-voce",
       tom: totalPendencias ? "atencao" : "ok",
@@ -189,7 +195,7 @@ export default async function Inicio() {
     numeros.push({
       rotulo: vencimentosTitulo,
       valor: String(atrasadas + vencendo),
-      nota: atrasadas ? "com atraso" : "vencendo em 7 dias",
+      nota: atrasadas ? `${atrasadas} em atraso` : "nos próximos 7 dias",
       icone: CalendarClock,
       href: "/lembretes",
       tom: atrasadas ? "alerta" : undefined,
@@ -203,7 +209,7 @@ export default async function Inicio() {
         podeRegistrar && unico && (
           <Link href={`/contratos/${unico.id}/servicos/novo`} className="botao botao-primario">
             <Plus aria-hidden="true" />
-            Registrar serviço
+            Novo serviço
           </Link>
         ),
       )}
@@ -235,7 +241,10 @@ export default async function Inicio() {
                         <span className="numero-servico">nº {s.numero}</span>
                         <span>
                           <span className="linha-titulo">{s.titulo}</span>
-                          {contratos.length > 1 && <span className="linha-sub">{s.contrato}</span>}
+                          <span className="linha-sub">
+                            <span>{s.local}</span>
+                            {contratos.length > 1 && <span>{s.contrato}</span>}
+                          </span>
                         </span>
                         <ChevronRight aria-hidden="true" className="seta" />
                       </Link>

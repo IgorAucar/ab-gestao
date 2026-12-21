@@ -95,7 +95,6 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         : []),
     {
       nome: "Lembretes",
-      curto: "Avisos",
       href: "/lembretes",
       icone: "lembretes",
       contador: { total: avisos.total, alerta: avisos.atrasadas > 0 },
@@ -109,7 +108,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </span>
       <span className="rodape-nome">
         <strong>{usuario.nome}</strong>
-        <span>{NOMES_PAPEIS[usuario.papel]}</span>
+        <span>{NOMES_PAPEIS[usuario.papel].split(" (")[0]}</span>
       </span>
       <form action={sair}>
         <button type="submit" className="botao-icone" title="Sair" aria-label="Sair">

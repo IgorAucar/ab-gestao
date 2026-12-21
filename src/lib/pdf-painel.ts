@@ -178,10 +178,10 @@ export async function gerarPdfPainel(p: PainelFinanceiro): Promise<Uint8Array> {
     a.atrasadas.qtd > 0 && `${a.atrasadas.qtd} conta(s) atrasada(s): ${R(a.atrasadas.valor)}`,
     a.vencendo7.qtd > 0 && `${a.vencendo7.qtd} conta(s) vencendo em até 7 dias: ${R(a.vencendo7.valor)}`,
     p.entradas.aguardandoEnvio.qtd > 0 && `${p.entradas.aguardandoEnvio.qtd} medição(ões) com valor a enviar para a nota`,
-    p.entradas.aguardandoNota.qtd > 0 && `${p.entradas.aguardandoNota.qtd} medição(ões) esperando a nota`,
-    p.entradas.aguardandoRecebimento.qtd > 0 && `${p.entradas.aguardandoRecebimento.qtd} medição(ões) esperando o pagamento`,
-    a.servicosAguardandoAprovacao > 0 && `${a.servicosAguardandoAprovacao} serviço(s) esperando aprovação`,
-    a.custosPendentes > 0 && `${a.custosPendentes} custo(s) esperando aprovação`,
+    p.entradas.aguardandoNota.qtd > 0 && `Medições sem a nota: ${p.entradas.aguardandoNota.qtd}`,
+    p.entradas.aguardandoRecebimento.qtd > 0 && `Medições para receber: ${p.entradas.aguardandoRecebimento.qtd}`,
+    a.servicosAguardandoAprovacao > 0 && `Serviços para aprovar: ${a.servicosAguardandoAprovacao}`,
+    a.custosPendentes > 0 && `Custos para aprovar: ${a.custosPendentes}`,
   ].filter((x): x is string => Boolean(x));
   if (alertas.length) {
     f.secao("Precisa de atenção");
@@ -207,8 +207,8 @@ export async function gerarPdfPainel(p: PainelFinanceiro): Promise<Uint8Array> {
   if (e.diferencaRecebimento > 0) f.valor("Diferença entre cobrado e recebido (retenções)", R(e.diferencaRecebimento));
   f.valor("Total a receber", R(e.aReceber));
   f.valor(`   Valor a enviar para a nota (${e.aguardandoEnvio.qtd})`, R(e.aguardandoEnvio.valor));
-  f.valor(`   Esperando a nota (${e.aguardandoNota.qtd})`, R(e.aguardandoNota.valor));
-  f.valor(`   Esperando o pagamento (${e.aguardandoRecebimento.qtd})`, R(e.aguardandoRecebimento.valor));
+  f.valor(`   Falta a nota (${e.aguardandoNota.qtd})`, R(e.aguardandoNota.valor));
+  f.valor(`   Falta receber (${e.aguardandoRecebimento.qtd})`, R(e.aguardandoRecebimento.valor));
 
   const g = p.gastos;
   f.secao("Gastos");
