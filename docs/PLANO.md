@@ -89,6 +89,26 @@ CLT) e se o Carnaval deve contar como dia sem pagamento.
   chamando `/api/tarefas/avisos-whatsapp` com a chave `TAREFAS_CHAVE`.
 - Passo a passo para ligar a conta: [`docs/WHATSAPP.md`](WHATSAPP.md).
 
+## Revisão geral ✅ (branch `revisao-geral`)
+
+Revisão de todo o sistema (regras, telas e coerência entre os dois):
+
+- **Custo contado em dobro:** quando um custo que já virou conta a pagar era
+  alterado, o serviço somava a conta antiga e o custo novo. Agora a conta passa
+  para o custo novo (e, se ainda não foi paga, acompanha o valor novo).
+- **Pagamento fixo reativado** não cria mais contas "atrasadas" dos meses em
+  que ficou desativado: volta a valer do mês atual em diante.
+- **Pendências repetidas:** o serviço que espera aprovação não aparece também
+  em "Custos esperando aprovação" (tela inicial e painel).
+- **Datas da cobrança em ordem:** a nota não pode ser antes do envio do valor, e
+  o recebimento não pode ser antes da nota.
+- **Painel:** "A pagar (hoje)" virou "Total a pagar (todas em aberto)", porque
+  inclui contas dos próximos meses (igual à tela Contas a pagar). PDF idem.
+- **ABRIR-SISTEMA.bat:** a senha do PostgreSQL é pedida escondida e aceita
+  qualquer símbolo (`scripts/configurar-banco.ps1`); se a senha mudar, o .bat
+  pede a nova em vez de só dar erro.
+- Aviso do Next sobre "workspace root" resolvido (`outputFileTracingRoot`).
+
 ## Publicação ✅ (pacote pronto)
 
 - Imagem Docker + `compose.producao.yml`: banco, migrações automáticas,

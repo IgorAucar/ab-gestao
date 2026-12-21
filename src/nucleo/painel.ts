@@ -1,6 +1,7 @@
 // "O que precisa de atenção" na tela inicial, conforme o perfil.
 import type { Prisma } from "@prisma/client";
 import { pode, type Ator } from "@/dominio/permissoes";
+import type { StatusServico } from "@/dominio/servico";
 import { prisma } from "@/lib/prisma";
 
 export type GrupoPendencia = {
@@ -10,6 +11,13 @@ export type GrupoPendencia = {
 };
 
 const LIMITE = 15;
+
+/**
+ * Serviços cujos custos pendentes pedem aprovação à parte. Fica de fora o que
+ * já está em "Aguardando sua aprovação" (os custos são aprovados junto com o
+ * serviço) e o cancelado.
+ */
+export const STATUS_CUSTO_SOLTO: StatusServico[] = ["REGISTRADO", "APROVADO", "AUTORIZADO", "MEDIDO"];
 
 async function buscar(where: Prisma.ServicoWhereInput) {
   const servicos = await prisma.servico.findMany({
@@ -33,7 +41,7 @@ export async function pendencias(ator: Ator): Promise<GrupoPendencia[]> {
     grupos.push({
       titulo: "Custos esperando aprovação",
       cor: "atrasado",
-      itens: await buscar({ status: { not: "CANCELADO" }, itens: { some: { ativo: true, aprovado: false } } }),
+      itens: await buscar({ status: { in: STATUS_CUSTO_SOLTO }, itens: { some: { ativo: true, aprovado: false } } }),
     });
   }
   if (pode(ator.papel, "servicos.autorizacaoFiscal")) {

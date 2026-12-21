@@ -65,6 +65,20 @@ function lerData(texto: string, oQue: string): Date {
   return data;
 }
 
+/**
+ * Um custo aprovado foi substituído por outro: a conta a pagar que já existia
+ * passa a ser do custo novo (senão o custo do serviço contaria duas vezes).
+ * Se a conta ainda não foi paga, o valor dela acompanha o custo novo.
+ */
+async function moverContaDoCusto(tx: Tx, antigoId: string, novo: { id: string; valor: Prisma.Decimal | string }) {
+  const conta = await tx.despesa.findUnique({ where: { itemCustoId: antigoId } });
+  if (!conta) return;
+  await tx.despesa.update({
+    where: { id: conta.id },
+    data: { itemCustoId: novo.id, ...(conta.pagoEm ? {} : { valor: novo.valor }) },
+  });
+}
+
 /** Aprova os custos pendentes; um custo novo que substitui outro desativa o antigo. */
 async function aprovarPendentes(tx: Tx, servicoId: string, ids?: string[]) {
   const pendentes = await tx.itemCusto.findMany({
@@ -75,6 +89,7 @@ async function aprovarPendentes(tx: Tx, servicoId: string, ids?: string[]) {
     await tx.itemCusto.update({ where: { id: item.id }, data: { aprovado: true, aprovadoEm: agora } });
     if (item.substituiId) {
       await tx.itemCusto.updateMany({ where: { id: item.substituiId }, data: { ativo: false } });
+      await moverContaDoCusto(tx, item.substituiId, item);
     }
   }
   return pendentes;
@@ -283,9 +298,11 @@ export async function alterarCusto(ator: Ator, itemId: string, dados: DadosCusto
     if (ehAdmin) {
       await tx.itemCusto.update({ where: { id: itemId }, data: { ativo: false } });
       await registrarHistorico(tx, item.servicoId, ator.id, "Custo alterado", detalhe);
-      return tx.itemCusto.create({
+      const novo = await tx.itemCusto.create({
         data: { ...data, servicoId: item.servicoId, substituiId: itemId, aprovado: true, aprovadoEm: new Date() },
       });
+      await moverContaDoCusto(tx, itemId, novo);
+      return novo;
     }
 
     // Já existe uma alteração pendente para este custo? Atualiza a mesma.

@@ -103,6 +103,7 @@ export async function criarPagamentoFixo(ator: Ator, dados: DadosFixo) {
  * Mudar o valor vale para as contas ainda não pagas deste mês em diante,
  * menos as que foram ajustadas à mão para um mês específico.
  * Desativar remove as contas futuras ainda não pagas (e não ajustadas).
+ * Reativar volta a gerar as contas a partir do mês atual.
  */
 export async function alterarPagamentoFixo(
   ator: Ator,
@@ -124,8 +125,17 @@ export async function alterarPagamentoFixo(
     competencia: { gte: mesAtual },
   } satisfies Prisma.DespesaWhereInput;
 
+  // Reativou um pagamento que estava parado: volta a valer deste mês em diante,
+  // sem criar contas "atrasadas" dos meses em que ficou desativado.
+  const reativou = !atual.ativo && dados.ativo;
+  const inicioCompetencia =
+    reativou && atual.inicioCompetencia < mesAtual ? mesAtual : atual.inicioCompetencia;
+
   await prisma.$transaction(async (tx) => {
-    await tx.pagamentoFixo.update({ where: { id }, data: { pessoa, usuarioId, valor, ativo: dados.ativo } });
+    await tx.pagamentoFixo.update({
+      where: { id },
+      data: { pessoa, usuarioId, valor, ativo: dados.ativo, inicioCompetencia },
+    });
     if (!dados.ativo) {
       await tx.despesa.deleteMany({ where: { ...naoPagasDaqui, vencimento: { gte: dataBanco(hojeManaus()) } } });
       return;

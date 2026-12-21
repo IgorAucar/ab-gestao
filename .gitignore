@@ -26,3 +26,6 @@ playwright-report/
 
 # produção
 backups/
+
+# zip da versão baixada (instalação sem git)
+.versao-baixada.zip
