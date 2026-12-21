@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import type { EstadoForm } from "@/lib/acoes";
+import { avisar } from "./Avisos";
 
 type Props = {
   acao: (estado: EstadoForm, form: FormData) => Promise<EstadoForm>;
@@ -43,7 +44,13 @@ export function Formulario({
   estiloBotao = "primario",
   enviando = "Salvando…",
 }: Props) {
-  const [estado, enviar] = useActionState(acao, null);
+  // A confirmação vai para o aviso fixo: o formulário pode sumir da tela depois
+  // de salvar (conta paga, custo aprovado...), e o aviso continua visível.
+  const [estado, enviar] = useActionState(async (anterior: EstadoForm, form: FormData) => {
+    const resultado = await acao(anterior, form);
+    if (resultado?.ok) avisar(resultado.ok);
+    return resultado;
+  }, null);
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -62,7 +69,6 @@ export function Formulario({
       {children}
       <BotaoEnviar texto={botao} estilo={estiloBotao} pequeno={variante === "linha"} enviando={enviando} />
       {estado?.erro && <p className="aviso aviso-erro" role="alert">{estado.erro}</p>}
-      {estado?.ok && variante === "padrao" && <p className="aviso aviso-ok" role="status">{estado.ok}</p>}
     </form>
   );
 }

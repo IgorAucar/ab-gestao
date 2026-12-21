@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avisos } from "@/componentes/Avisos";
 import { MenuMovel, Navegacao, type GrupoNav } from "@/componentes/Navegacao";
 import { NOMES_PAPEIS, pode } from "@/dominio/permissoes";
 import { exigirUsuario } from "@/lib/sessao-next";
@@ -106,6 +107,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <main className="conteudo" id="conteudo">
         {children}
       </main>
+      <Avisos />
     </div>
   );
 }

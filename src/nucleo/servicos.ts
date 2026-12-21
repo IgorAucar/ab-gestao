@@ -204,7 +204,7 @@ export async function registrarAutorizacao(
 ) {
   exigir(ator, "servicos.autorizacaoFiscal");
   const data = lerData(dados.data, "Data da autorização");
-  if (data.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+  if (dados.data > hojeManaus()) {
     throw new ErroRegra("A data da autorização não pode ser no futuro.");
   }
   return prisma.$transaction(async (tx) => {
@@ -284,9 +284,12 @@ export async function alterarCusto(ator: Ator, itemId: string, dados: DadosCusto
   const ehAdmin = pode(ator.papel, "servicos.aprovar");
 
   return prisma.$transaction(async (tx) => {
+    const achado = await tx.itemCusto.findUnique({ where: { id: itemId } });
+    if (!achado) throw new ErroNaoEncontrado("Custo");
+    const servico = await travarServico(tx, achado.servicoId);
+    // Relê depois da trava: duas alterações ao mesmo tempo não viram dois custos.
     const item = await tx.itemCusto.findUnique({ where: { id: itemId } });
-    if (!item || !item.ativo) throw new ErroNaoEncontrado("Custo");
-    const servico = await travarServico(tx, item.servicoId);
+    if (!item || !item.ativo) throw new ErroRegra("Este custo foi alterado ou retirado agora há pouco. Recarregue a página.");
     exigirStatus(servico.status, "custos");
     const detalhe = `${data.descricao}: ${formatarCentavos(decimalParaCentavos(item.valor))} → ${formatarCentavos(dados.valorCentavos)}`;
 

@@ -257,7 +257,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await netoCartao.getByLabel("WhatsApp (opcional)").fill("(92) 99123-4567");
     await netoCartao.getByLabel(/Receber avisos de vencimento/).check();
     await netoCartao.getByRole("button", { name: "Salvar" }).click();
-    await expect(netoCartao.getByText("Alterações salvas.")).toBeVisible();
+    await expect(page.locator(".aviso-fixo", { hasText: "Alterações salvas." })).toBeVisible();
 
     await page.getByRole("link", { name: "WhatsApp", exact: true }).click();
     await expect(page.getByText("Modo de teste").first()).toBeVisible();

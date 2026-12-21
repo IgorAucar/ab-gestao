@@ -6,10 +6,11 @@ import { pode } from "@/dominio/permissoes";
 import { podeNoStatus, type StatusServico } from "@/dominio/servico";
 import { somarDias } from "@/dominio/calendario";
 import { COR_SITUACAO, NOMES_SITUACAO } from "@/dominio/financeiro";
-import { formatarData, formatarDataHora, hojeManaus } from "@/lib/datas";
+import { formatarData, formatarDataHora, hojeManaus, mesAtualManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
 import { NOMES_TIPO_ANEXO } from "@/nucleo/anexos";
+import { listarMedicoes } from "@/nucleo/medicoes";
 import { NOMES_TIPO_CUSTO, obterServico, type CustoDTO } from "@/nucleo/servicos";
 import {
   ajustarValorFinal,
@@ -26,6 +27,7 @@ import {
   salvarDados,
 } from "../actions";
 import { gerarConta } from "../../contas/actions";
+import { incluirPelaFicha } from "../../medicoes/actions";
 
 const ACEITA = "image/*,application/pdf,.doc,.docx,.xls,.xlsx";
 
@@ -41,6 +43,10 @@ function Caminho({ status }: { status: StatusServico }) {
   if (status === "CANCELADO") return null;
   const atual = CAMINHO.findIndex((c) => c.status === status);
   return (
+    <>
+    <p className="caminho-legenda">
+      Etapa {atual + 1} de {CAMINHO.length}: <strong>{CAMINHO[atual].nome}</strong>
+    </p>
     <ol className="caminho" aria-label="Etapas do serviço">
       {CAMINHO.map((c, i) => (
         <li
@@ -52,6 +58,7 @@ function Caminho({ status }: { status: StatusServico }) {
         </li>
       ))}
     </ol>
+    </>
   );
 }
 
@@ -98,6 +105,11 @@ export default async function FichaServico({
   const ator = await exigirPagina("servicos.ver");
   const s = await ouNaoEncontrado(obterServico(ator, id));
   const ehAdmin = s.verFinanceiro;
+  // Serviço autorizado e fora da medição: o ADMIN já inclui daqui.
+  const podeIncluir = ehAdmin && s.status === "AUTORIZADO" && !s.medicao;
+  const medicaoAberta = podeIncluir
+    ? (await listarMedicoes(ator, s.contrato.id)).find((m) => m.status === "ABERTA")
+    : undefined;
   const sid = <input type="hidden" name="servicoId" value={s.id} />;
 
   const podeCustos = pode(ator.papel, "servicos.custos") && podeNoStatus(s.status, "custos");
@@ -257,6 +269,24 @@ export default async function FichaServico({
                   {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
                   {s.medicao ? <>Está na medição de {linkMedicao}.</> : "Pode ser incluído na medição do mês."}
                 </p>
+                {podeIncluir &&
+                  (medicaoAberta ? (
+                    <Formulario acao={incluirPelaFicha} botao={`Incluir na medição de ${nomeReferencia(medicaoAberta.referencia)}`} enviando="Incluindo…">
+                      {sid}
+                      <input type="hidden" name="contratoId" value={s.contrato.id} />
+                      <input type="hidden" name="medicaoId" value={medicaoAberta.id} />
+                    </Formulario>
+                  ) : (
+                    <Formulario acao={incluirPelaFicha} botao="Abrir a medição e incluir" enviando="Abrindo…">
+                      {sid}
+                      <input type="hidden" name="contratoId" value={s.contrato.id} />
+                      <label>
+                        Mês da medição
+                        <input name="referencia" type="month" defaultValue={mesAtualManaus()} required />
+                      </label>
+                      <p className="dica">Não há medição em montagem neste contrato. Ela é aberta já com este serviço.</p>
+                    </Formulario>
+                  ))}
               </>
             )}
 

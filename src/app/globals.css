@@ -302,8 +302,99 @@ code {
 
 .lateral-rodape .botao-texto {
   justify-self: start;
-  margin-top: 0.35rem;
+  /* área de toque confortável no celular */
+  min-height: 2.75rem;
+  padding: 0 0.1rem;
+  margin-top: 0.1rem;
   color: #b9c8e6;
+}
+
+/* aviso de "salvo" fixo no canto */
+.avisos-fixos {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 50;
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.aviso-fixo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.7rem 0.6rem 0.7rem 0.9rem;
+  border-radius: 8px;
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgb(19 35 63 / 0.28);
+  pointer-events: auto;
+  animation: subir 0.18s ease-out;
+}
+
+.aviso-fixo > span {
+  color: #7fe0a8;
+  font-weight: 700;
+}
+
+.aviso-fechar {
+  margin-left: auto;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: #b9c8e6;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (max-width: 30rem) {
+  .avisos-fixos {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: none;
+  }
+}
+
+/* conta aberta a partir de um lembrete */
+li.conta {
+  scroll-margin-top: 5rem;
+}
+
+li.conta-escolhida {
+  background: var(--azul-claro);
+  animation: destacar 1.6s ease-out;
+}
+
+@keyframes destacar {
+  from {
+    box-shadow: 0 0 0 3px var(--azul);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.seta {
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--tinta-3);
+}
+
+a.linha:hover .seta {
+  color: var(--azul);
 }
 
 .barra-movel {
@@ -1581,6 +1672,13 @@ a.contrato-linha:hover h3 {
   counter-reset: passo;
 }
 
+.caminho-legenda {
+  display: none;
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--tinta-2);
+}
+
 .caminho li {
   display: grid;
   gap: 0.35rem;
@@ -2097,14 +2195,13 @@ a.contrato-linha:hover h3 {
     gap: 0.2rem;
   }
 
-  .caminho li {
+  .caminho li,
+  .caminho li.atual {
     font-size: 0;
   }
 
-  .caminho li.atual {
-    font-size: 0.8rem;
-    grid-column: span 5;
-    order: 9;
+  .caminho-legenda {
+    display: block;
   }
 
   .tela-acesso {
@@ -2134,6 +2231,11 @@ a.contrato-linha:hover h3 {
 @media (max-width: 30rem) {
   .linha {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* a seta de "abrir" continua à direita */
+  .linha:has(> .seta) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .linha-valor {

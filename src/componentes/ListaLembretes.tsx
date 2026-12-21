@@ -48,7 +48,7 @@ export function ListaLembretes({
                 return (
                   <li key={i.id} className={`lembrete com-marca marca-${cor}`}>
                     {comLinks ? (
-                      <Link href={`/contratos/${i.contrato.id}/contas`} className="linha">
+                      <Link href={`/contratos/${i.contrato.id}/contas?conta=${i.id}#conta-${i.id}`} className="linha">
                         {conteudo}
                       </Link>
                     ) : (

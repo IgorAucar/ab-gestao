@@ -49,7 +49,11 @@ export async function excluirMedicaoAberta(ator: Ator, medicaoId: string) {
   await prisma.$transaction(async (tx) => {
     const medicao = await travarMedicao(tx, medicaoId);
     exigirAberta(medicao);
+    const servicos = await tx.servico.findMany({ where: { medicaoId }, select: { id: true } });
     await tx.servico.updateMany({ where: { medicaoId }, data: { medicaoId: null } });
+    for (const s of servicos) {
+      await registrarHistorico(tx, s.id, ator.id, "Retirado da medição (medição excluída)", medicao.referencia);
+    }
     await tx.medicao.delete({ where: { id: medicaoId } });
   });
 }
