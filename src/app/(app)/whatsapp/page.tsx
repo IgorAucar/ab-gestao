@@ -28,13 +28,13 @@ export default async function WhatsApp() {
       />
 
       {st.configurado ? (
-        <p className="aviso aviso-ok" style={{ marginBottom: "2rem" }}>
+        <p className="aviso aviso-ok esp-abaixo-8">
           <span>
             Enviando pela conta comercial do WhatsApp com o modelo <strong>{st.modelo}</strong> ({st.idioma}).
           </span>
         </p>
       ) : (
-        <p className="aviso aviso-atencao" style={{ marginBottom: "2rem" }}>
+        <p className="aviso aviso-atencao esp-abaixo-8">
           <span>
             A conta comercial do WhatsApp ainda não foi ligada ao sistema. Por enquanto os avisos aparecem aqui como
             &ldquo;simulados&rdquo;, sem envio. Falta configurar: {st.faltando.join(", ")}. O passo a passo está em{" "}
@@ -64,7 +64,7 @@ export default async function WhatsApp() {
         </Secao>
 
         <Secao titulo="Mensagem de teste">
-          <p className="suave" style={{ margin: "0.75rem 0" }}>
+          <p className="suave esp-vertical-3">
             Manda a mensagem de exemplo para um número, para conferir se a configuração está certa.
           </p>
           <Formulario acao={testarEnvio} botao="Enviar teste" enviando="Enviando…">
@@ -79,7 +79,7 @@ export default async function WhatsApp() {
               />
             </label>
           </Formulario>
-          <p className="dica" style={{ margin: "1rem 0 0.4rem" }}>
+          <p className="dica esp-acima-4 esp-abaixo-2">
             Como a mensagem chega:
           </p>
           <blockquote className="previa-whatsapp">
@@ -105,15 +105,15 @@ export default async function WhatsApp() {
               <tbody>
                 {avisos.map((a) => (
                   <tr key={a.id}>
-                    <td>
+                    <td data-rotulo="Conta">
                       {a.conta}
                       <div className="suave pequeno">
                         {a.contrato}, vence {dataCurta(a.vencimento)}, <Valor centavos={a.valor} />
                       </div>
                     </td>
-                    <td>{NOMES_TIPO_AVISO[a.tipo]}</td>
-                    <td>{a.para}</td>
-                    <td>
+                    <td data-rotulo="Aviso">{NOMES_TIPO_AVISO[a.tipo]}</td>
+                    <td data-rotulo="Para">{a.para}</td>
+                    <td data-rotulo="Situação">
                       <Etiqueta cor={COR_STATUS[a.status]}>{NOME_STATUS[a.status]}</Etiqueta>
                       <div className="suave pequeno">
                         {formatarDataHora(a.quando)}
@@ -130,7 +130,7 @@ export default async function WhatsApp() {
 
       <details className="abrir">
         <summary>Texto do modelo para cadastrar na Meta</summary>
-        <p className="suave" style={{ marginBottom: "0.6rem" }}>
+        <p className="suave esp-abaixo-2">
           Nome: lembrete_vencimento. Categoria: Utilidade. Idioma: Português (BR).
         </p>
         <blockquote className="previa-whatsapp">{TEXTO_MODELO}</blockquote>

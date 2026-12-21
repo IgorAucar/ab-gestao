@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ator } from "@/dominio/permissoes";
+import { hojeManaus } from "@/lib/datas";
 import { ErroPermissao } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { anexar, obterArquivoDoAnexo, removerAnexo } from "@/nucleo/anexos";
@@ -34,7 +35,7 @@ import {
 } from "@/nucleo/servicos";
 import { criarUsuarioTeste, limparTudo, temBanco } from "./apoio";
 
-const HOJE = new Date().toISOString().slice(0, 10);
+const HOJE = hojeManaus(); // dia de Manaus (o UTC já vira o dia seguinte às 20h)
 
 describe.skipIf(!temBanco)("serviços e medição (integração)", () => {
   let neto: Ator;

@@ -67,7 +67,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
 
       {c && (
         <section className={`passo ${c.etapa === "RECEBIDA" ? "passo-concluido" : ""}`}>
-          <h2 style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", marginBottom: "1.1rem" }}>
+          <h2 className="titulo-com-selo">
             Nota e recebimento{" "}
             <Etiqueta cor={c.etapa === "RECEBIDA" ? "pago" : "vencendo"}>{NOMES_ETAPA_COBRANCA[c.etapa]}</Etiqueta>
           </h2>
@@ -159,7 +159,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
       )}
 
       {aberta && m.ultrapassaLimite && (
-        <p className="aviso aviso-erro" role="alert" style={{ marginBottom: "1.5rem" }}>
+        <p className="aviso aviso-erro esp-abaixo-6" role="alert">
           <span>
             A medição passa do saldo do contrato em {formatarCentavos(m.total - m.saldoAtual)}. Retire serviços ou ajuste
             valores antes de fechar.
@@ -184,7 +184,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                       </Link>
                       <span className="linha-sub">{s.local}</span>
                     </span>
-                    <span className="linha-valor" style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                    <span className="linha-valor linha-valor-acoes">
                       <Valor centavos={s.valorFinal} />
                       {aberta && (
                         <Formulario acao={retirar} botao="Retirar" variante="linha" estiloBotao="secundario">
@@ -195,9 +195,9 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                     </span>
                   </li>
                 ))}
-                <li className="linha" style={{ fontWeight: 650 }}>
+                <li className="linha linha-total">
                   <span>Total</span>
-                  <span className="linha-valor" style={{ paddingRight: aberta ? "5.6rem" : 0 }}>
+                  <span className={`linha-valor ${aberta ? "linha-valor-recuo" : ""}`}>
                     <Valor centavos={m.total} />
                   </span>
                 </li>
@@ -221,7 +221,7 @@ export default async function Medicao({ params }: { params: Promise<{ id: string
                 {ids}
                 <input type="hidden" name="referencia" value={m.referencia} />
               </Formulario>
-              <details className="abrir abrir-perigo" style={{ marginTop: "1rem" }}>
+              <details className="abrir abrir-perigo esp-acima-4">
                 <summary>Abriu por engano?</summary>
                 <Formulario
                   acao={excluir}

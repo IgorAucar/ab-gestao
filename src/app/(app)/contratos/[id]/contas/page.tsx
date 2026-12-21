@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarClock, CircleAlert, CircleCheck, Plus, ReceiptText } from "lucide-react";
 import { Formulario } from "@/componentes/Formulario";
 import { Cabecalho, CampoDinheiro, Etiqueta, Indicadores, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { somarDias } from "@/dominio/calendario";
@@ -74,6 +75,7 @@ export default async function ContasAPagar({
         titulo={contrato.nome}
         acoes={
           <a href={`/contratos/${id}/contas?lancar=1#lancar`} className="botao botao-primario">
+            <Plus aria-hidden="true" />
             Lançar conta
           </a>
         }
@@ -88,18 +90,20 @@ export default async function ContasAPagar({
             centavos: soma(atrasadas),
             nota: atrasadas.length ? `${atrasadas.length} ${atrasadas.length === 1 ? "conta" : "contas"}` : "nenhuma",
             alerta: atrasadas.length > 0,
+            icone: <CircleAlert aria-hidden="true" />,
           },
           {
             rotulo: "Vencem em até 7 dias",
             centavos: soma(vencendo),
             nota: vencendo.length ? `${vencendo.length} ${vencendo.length === 1 ? "conta" : "contas"}` : "nenhuma",
+            icone: <CalendarClock aria-hidden="true" />,
           },
-          { rotulo: "Total a pagar", centavos: soma(abertas), nota: `${abertas.length} em aberto` },
-          { rotulo: "Pago este mês", centavos: pagoNoMes },
+          { rotulo: "Total a pagar", centavos: soma(abertas), nota: `${abertas.length} em aberto`, icone: <ReceiptText aria-hidden="true" /> },
+          { rotulo: "Pago este mês", centavos: pagoNoMes, icone: <CircleCheck aria-hidden="true" /> },
         ]}
       />
 
-      <details id="lancar" className="abrir abrir-painel" open={todas.length === 0 || Boolean(busca.lancar)} style={{ marginBottom: "2rem" }}>
+      <details id="lancar" className="abrir abrir-painel esp-abaixo-8" open={todas.length === 0 || Boolean(busca.lancar)}>
         <summary>Lançar conta a pagar</summary>
         <Formulario acao={novaConta} botao="Lançar conta" limparAoSalvar>
           <input type="hidden" name="contratoId" value={id} />
@@ -112,7 +116,7 @@ export default async function ContasAPagar({
       </details>
 
       <section className="secao">
-        <div className="secao-topo" style={{ alignItems: "center" }}>
+        <div className="secao-topo alinhar-centro">
           <nav className="filtros" aria-label="Situação">
             {FILTROS.map((f) => (
               <Link key={f.chave} href={linkFiltro(f.chave, categoria)} aria-current={f.chave === filtro ? "page" : undefined}>
@@ -124,7 +128,7 @@ export default async function ContasAPagar({
             {lista.length} {lista.length === 1 ? "conta" : "contas"}
           </span>
         </div>
-        <nav className="filtros filtros-rolagem" aria-label="Categoria" style={{ margin: "0.75rem 0" }}>
+        <nav className="filtros filtros-rolagem esp-vertical-3" aria-label="Categoria">
           <Link href={linkFiltro(filtro)} aria-current={!categoria ? "page" : undefined}>
             Todas as categorias
           </Link>

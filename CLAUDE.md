@@ -48,7 +48,7 @@ administrador do lado do cliente. Proposta original: `docs/` e o PDF na pasta
 
 Next.js 15 (App Router, server actions, TypeScript) · PostgreSQL · Prisma 6 ·
 Vitest · Playwright · pdf-lib. Sem biblioteca de UI: CSS próprio em
-`src/app/globals.css`, tons de azul; status: verde pago, amarelo vencendo,
+`src/app/globals.css`, tons de azul, regras em `DESIGN.md`; status: verde pago, amarelo vencendo,
 vermelho atrasado, azul em andamento. Pensado para funcionar bem no celular.
 
 Organização:

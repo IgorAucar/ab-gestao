@@ -56,7 +56,7 @@ export default async function Contrato({
 
   const listaServicos = (
     <Secao titulo="Serviços">
-      <nav className="filtros" aria-label="Filtrar serviços" style={{ margin: "0.75rem 0 0.25rem" }}>
+      <nav className="filtros esp-vertical-3" aria-label="Filtrar serviços">
         {FILTROS.map((f) => (
           <Link
             key={f.chave}
@@ -169,7 +169,7 @@ export default async function Contrato({
           <aside className="colunas-lado">
             <Secao titulo="Medições">
               {medicaoAberta ? (
-                <p className="aviso aviso-info" style={{ margin: "0.75rem 0" }}>
+                <p className="aviso aviso-info esp-vertical-3">
                   <span>
                     A medição de <Link href={`/medicoes/${medicaoAberta.id}`}>{nomeReferencia(medicaoAberta.referencia)}</Link>{" "}
                     está em montagem.
@@ -177,7 +177,7 @@ export default async function Contrato({
                 </p>
               ) : (
                 contrato.ativo && (
-                  <div style={{ margin: "0.75rem 0" }}>
+                  <div className="esp-vertical-3">
                     <Formulario acao={novaMedicao} botao="Abrir medição" variante="linha" enviando="Abrindo…">
                       <input type="hidden" name="contratoId" value={id} />
                       <label>

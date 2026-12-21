@@ -1,4 +1,19 @@
 import Link from "next/link";
+import {
+  CalendarClock,
+  ChartColumn,
+  ChartPie,
+  ChevronRight,
+  CircleAlert,
+  ClipboardList,
+  FileDown,
+  HandCoins,
+  Info,
+  ReceiptText,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { GraficoMeses } from "@/componentes/GraficoMeses";
 import { Barra, Cabecalho, Indicadores, Regua, Secao, Valor, Vazio } from "@/componentes/ui";
 import { NOMES_PERIODO, type ChavePeriodo } from "@/dominio/periodo";
@@ -23,19 +38,19 @@ function TabelaServicos({ lista }: { lista: ServicoLucro[] }) {
         <tbody>
           {lista.map((s) => (
             <tr key={s.id}>
-              <td>
+              <td data-rotulo="Serviço">
                 <Link href={`/servicos/${s.id}`}>
                   nº {s.numero} · {s.titulo}
                 </Link>
                 {s.temEstimativa && <span className="suave"> *</span>}
               </td>
-              <td className="direita">
+              <td data-rotulo="Valor final" className="direita">
                 <Valor centavos={s.valorFinal} />
               </td>
-              <td className="direita">
+              <td data-rotulo="Custo" className="direita">
                 <Valor centavos={s.custo} />
               </td>
-              <td className={`direita ${s.lucro < 0 ? "negativo" : ""}`}>
+              <td data-rotulo="Lucro" className={`direita ${s.lucro < 0 ? "negativo" : ""}`}>
                 <Valor centavos={s.lucro} />
               </td>
             </tr>
@@ -115,13 +130,14 @@ export default async function PainelFinanceiro({
         titulo={p.contrato.nome}
         acoes={
           <a href={`/api/contratos/${id}/painel-pdf?periodo=${p.periodo.chave}`} className="botao botao-secundario" download>
+            <FileDown aria-hidden="true" />
             Exportar PDF
           </a>
         }
       />
       <AbasContrato id={id} papel={ator.papel} atual="painel" />
 
-      <nav className="filtros filtros-rolagem" aria-label="Período" style={{ marginBottom: "1.5rem" }}>
+      <nav className="filtros filtros-rolagem esp-abaixo-6" aria-label="Período">
         {(Object.keys(NOMES_PERIODO) as ChavePeriodo[]).map((k) => (
           <Link key={k} href={`/contratos/${id}/painel?periodo=${k}`} aria-current={k === p.periodo.chave ? "page" : undefined}>
             {NOMES_PERIODO[k]}
@@ -132,10 +148,17 @@ export default async function PainelFinanceiro({
       {/* 1. o número principal, com a conta à vista */}
       <section className={`lucro-caixa ${lucro.caixa < 0 ? "lucro-caixa-negativo" : ""}`} aria-label="Lucro no caixa">
         <div>
-          <span className="lucro-caixa-rotulo">Lucro no caixa · {p.periodo.nome}</span>
+          <span className="lucro-caixa-rotulo">
+            <Wallet aria-hidden="true" />
+            Lucro no caixa · {p.periodo.nome}
+          </span>
           <strong className="lucro-caixa-valor">
             <Valor centavos={lucro.caixa} />
           </strong>
+          <span className="lucro-caixa-sinal">
+            {lucro.caixa < 0 ? <TrendingDown aria-hidden="true" size={14} /> : <TrendingUp aria-hidden="true" size={14} />}
+            {lucro.caixa < 0 ? "Pagou mais do que recebeu" : "Recebeu mais do que pagou"}
+          </span>
         </div>
         <dl className="conta-caixa">
           <dt>Recebido</dt>
@@ -158,8 +181,14 @@ export default async function PainelFinanceiro({
         <ul className="alertas" aria-label="Precisa de atenção">
           {alertas.map((x) => (
             <li key={x.texto} className={x.tipo === "grave" ? "alerta-grave" : x.tipo === "info" ? "alerta-info" : ""}>
-              <Link href={x.href}>{x.texto}</Link>
-              {x.valor !== undefined && <Valor centavos={x.valor} />}
+              <Link href={x.href}>
+                <span className="alerta-icone" aria-hidden="true">
+                  {x.tipo === "grave" ? <CircleAlert /> : x.tipo === "info" ? <Info /> : <CalendarClock />}
+                </span>
+                <span>{x.texto}</span>
+                {x.valor !== undefined ? <Valor centavos={x.valor} /> : <span />}
+                <ChevronRight aria-hidden="true" className="seta" />
+              </Link>
             </li>
           ))}
         </ul>
@@ -174,16 +203,17 @@ export default async function PainelFinanceiro({
             centavos: lucro.previsto,
             nota: "cobrado menos o custo dos serviços",
             alerta: lucro.previsto < 0,
+            icone: <TrendingUp aria-hidden="true" />,
           },
-          { rotulo: "Cobrado no período", centavos: e.cobrado, nota: "medições fechadas" },
-          { rotulo: "A receber", centavos: e.aReceber, nota: "de medições já fechadas" },
-          { rotulo: "A pagar", centavos: g.aPagar, nota: "todas as contas em aberto", alerta: g.atrasado > 0 },
+          { rotulo: "Cobrado no período", centavos: e.cobrado, nota: "medições fechadas", icone: <ClipboardList aria-hidden="true" /> },
+          { rotulo: "A receber", centavos: e.aReceber, nota: "de medições já fechadas", icone: <HandCoins aria-hidden="true" /> },
+          { rotulo: "A pagar", centavos: g.aPagar, nota: "todas as contas em aberto", alerta: g.atrasado > 0, icone: <ReceiptText aria-hidden="true" /> },
         ]}
       />
 
       {/* 4. detalhes lado a lado */}
       <div className="painel-tres">
-        <Secao titulo="A receber">
+        <Secao titulo="A receber" icone={<HandCoins aria-hidden="true" />}>
           <dl className="pares">
             <dt>Valor a enviar para a nota ({e.aguardandoEnvio.qtd})</dt>
             <dd>
@@ -212,7 +242,7 @@ export default async function PainelFinanceiro({
           </dl>
         </Secao>
 
-        <Secao titulo="Gastos">
+        <Secao titulo="Gastos" icone={<ReceiptText aria-hidden="true" />}>
           <dl className="pares">
             <dt>Pago no período</dt>
             <dd>
@@ -233,8 +263,8 @@ export default async function PainelFinanceiro({
           </dl>
         </Secao>
 
-        <Secao titulo="Contrato">
-          <div style={{ paddingTop: "0.75rem" }}>
+        <Secao titulo="Contrato" icone={<ClipboardList aria-hidden="true" />}>
+          <div className="esp-dentro-acima-3">
             <Regua limite={n.limite} cobrado={n.faturado} emMontagem={n.emMedicao} saldo={n.saldo} />
           </div>
           <p className="secao-nota">
@@ -245,7 +275,7 @@ export default async function PainelFinanceiro({
       </div>
 
       {/* 5. evolução */}
-      <Secao titulo="Mês a mês">
+      <Secao titulo="Mês a mês" icone={<ChartColumn aria-hidden="true" />}>
         <GraficoMeses meses={p.meses} />
         <details className="abrir">
           <summary>Ver a tabela mês a mês</summary>
@@ -263,17 +293,17 @@ export default async function PainelFinanceiro({
               <tbody>
                 {p.meses.map((m) => (
                   <tr key={m.mes}>
-                    <td>{m.nome}</td>
-                    <td className="direita">
+                    <td data-rotulo="Mês">{m.nome}</td>
+                    <td data-rotulo="Cobrado" className="direita">
                       <Valor centavos={m.cobrado} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Recebido" className="direita">
                       <Valor centavos={m.recebido} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Pago" className="direita">
                       <Valor centavos={m.pago} />
                     </td>
-                    <td className={`direita ${m.lucroCaixa < 0 ? "negativo" : ""}`}>
+                    <td data-rotulo="Lucro no caixa" className={`direita ${m.lucroCaixa < 0 ? "negativo" : ""}`}>
                       <Valor centavos={m.lucroCaixa} />
                     </td>
                   </tr>
@@ -284,7 +314,7 @@ export default async function PainelFinanceiro({
         </details>
       </Secao>
 
-      <Secao titulo="Gastos por tipo">
+      <Secao titulo="Gastos por tipo" icone={<ChartPie aria-hidden="true" />}>
         {g.porCategoria.length === 0 ? (
           <Vazio titulo="Nenhum gasto neste período.">Troque o período acima para ver outros meses.</Vazio>
         ) : (
@@ -300,18 +330,18 @@ export default async function PainelFinanceiro({
               <tbody>
                 {g.porCategoria.map((c) => (
                   <tr key={c.categoria}>
-                    <td>
+                    <td data-rotulo="Tipo">
                       {c.nome}
                       {g.pago > 0 && (
-                        <span style={{ display: "block", maxWidth: "16rem", marginTop: "0.3rem" }}>
+                        <span className="barra-categoria">
                           <Barra porcentagem={(c.pago / g.pago) * 100} />
                         </span>
                       )}
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="Pago no período" className="direita">
                       <Valor centavos={c.pago} />
                     </td>
-                    <td className="direita">
+                    <td data-rotulo="A pagar" className="direita">
                       <Valor centavos={c.aPagar} />
                     </td>
                   </tr>
@@ -323,14 +353,14 @@ export default async function PainelFinanceiro({
       </Secao>
 
       <div className="painel-dois">
-        <Secao titulo="Serviços com mais lucro">
+        <Secao titulo="Serviços com mais lucro" icone={<TrendingUp aria-hidden="true" />}>
           {p.servicos.melhores.length ? (
             <TabelaServicos lista={p.servicos.melhores} />
           ) : (
             <Vazio titulo="Nenhum serviço com valor final ainda." />
           )}
         </Secao>
-        <Secao titulo="Serviços com prejuízo">
+        <Secao titulo="Serviços com prejuízo" icone={<TrendingDown aria-hidden="true" />}>
           {p.servicos.prejuizo.length ? <TabelaServicos lista={p.servicos.prejuizo} /> : <Vazio titulo="Nenhum serviço com prejuízo." />}
         </Secao>
       </div>
