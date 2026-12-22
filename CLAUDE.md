@@ -9,6 +9,9 @@ lembretes e painel financeiro. Primeiro contrato: **DNIT — limite R$ 900.000 e
 O desenvolvedor (Igor) vende o sistema para o cliente; o **Neto** é o
 administrador do lado do cliente. Proposta original: `docs/` e o PDF na pasta
 `AB-servicos`. Plano por etapas e status: **`docs/PLANO.md`** (leia primeiro).
+O Codex usa o **`AGENTS.md`** (mesmo contexto; se mudar uma regra aqui, mude lá
+também) e os pedidos prontos de `docs/CODEX.md`. Conferir tudo de uma vez:
+`bash scripts/testar-tudo.sh`.
 
 ## Quem usa (perfis em `src/dominio/permissoes.ts`)
 
