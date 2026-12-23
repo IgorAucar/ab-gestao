@@ -6,7 +6,7 @@ export type Envio = { para: string; parametros: string[] };
 
 export type ResultadoEnvio =
   | { ok: true; simulado: boolean; mensagemId: string | null }
-  | { ok: false; erro: string };
+  | { ok: false; erro: string; semConfirmacao?: boolean };
 
 export interface CanalWhatsapp {
   readonly simulado: boolean;
@@ -73,13 +73,18 @@ export function canalCloudApi(
           messages?: { id?: string }[];
           error?: { message?: string; code?: number };
         };
+        if (resposta.status >= 500 || resposta.status === 408) {
+          return { ok: false, semConfirmacao: true, erro: "O WhatsApp não confirmou o envio." };
+        }
         if (!resposta.ok || json.error) {
           const codigo = json.error?.code ? ` (código ${json.error.code})` : "";
           return { ok: false, erro: `${json.error?.message ?? `HTTP ${resposta.status}`}${codigo}`.slice(0, 500) };
         }
-        return { ok: true, simulado: false, mensagemId: json.messages?.[0]?.id ?? null };
-      } catch (erro) {
-        return { ok: false, erro: `Falha de conexão com o WhatsApp: ${erro instanceof Error ? erro.message : String(erro)}`.slice(0, 500) };
+        const mensagemId = json.messages?.[0]?.id;
+        if (!mensagemId) return { ok: false, semConfirmacao: true, erro: "Resposta sem confirmação de envio." };
+        return { ok: true, simulado: false, mensagemId };
+      } catch {
+        return { ok: false, semConfirmacao: true, erro: "Conexão interrompida sem confirmação de envio." };
       }
     },
   };

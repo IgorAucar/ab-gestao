@@ -7,8 +7,8 @@ import { listarAvisos, statusWhatsapp } from "@/nucleo/avisos-whatsapp";
 import Link from "next/link";
 import { testarEnvio, verificarAgora } from "./actions";
 
-const COR_STATUS = { ENVIADO: "pago", SIMULADO: "andamento", ENVIANDO: "vencendo", ERRO: "atrasado" } as const;
-const NOME_STATUS = { ENVIADO: "Enviado", SIMULADO: "Simulado (modo de teste)", ENVIANDO: "Enviando", ERRO: "Erro" } as const;
+const COR_STATUS = { RESERVADO: "vencendo", CONFERIR: "atrasado", ENVIADO: "pago", SIMULADO: "andamento", ENVIANDO: "vencendo", ERRO: "atrasado" } as const;
+const NOME_STATUS = { RESERVADO: "Na fila", CONFERIR: "Conferir envio", ENVIADO: "Enviado", SIMULADO: "Simulado (modo de teste)", ENVIANDO: "Enviando", ERRO: "Erro" } as const;
 
 export default async function WhatsApp() {
   const ator = await exigirPagina("usuarios.gerenciar");
@@ -118,6 +118,7 @@ export default async function WhatsApp() {
                       <div className="suave pequeno">
                         {formatarDataHora(a.quando)}
                         {a.status === "ERRO" && ` · tentativa ${a.tentativas}: ${a.erro}`}
+                        {a.status === "CONFERIR" && " · Confira no WhatsApp se a mensagem chegou. Não haverá reenvio automático."}
                       </div>
                     </td>
                   </tr>

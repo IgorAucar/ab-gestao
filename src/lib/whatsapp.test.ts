@@ -39,5 +39,11 @@ describe("envio pela Cloud API", () => {
     });
     const r = await canalCloudApi(ENV, fetchFn as unknown as typeof fetch).enviar({ para: "55", parametros: [] });
     expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ semConfirmacao: true });
+  });
+
+  it.each([200, 503])("resposta %i sem confirmação precisa de conferência", async (status) => {
+    const canal = canalCloudApi(ENV, async () => new Response("{}", { status }));
+    expect(await canal.enviar({ para: "55", parametros: [] })).toMatchObject({ ok: false, semConfirmacao: true });
   });
 });

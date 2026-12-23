@@ -78,3 +78,14 @@ A rotina nunca manda o mesmo aviso duas vezes, então rodar várias vezes por di
    - modelo não encontrado ou ainda não aprovado → conferir nome e aprovação;
    - token inválido ou vencido → gerar o token permanente (passo 4);
    - número sem pagamento cadastrado → cadastrar a forma de pagamento.
+## Como conferir os envios
+
+O modo de teste guarda simulações separadas dos avisos reais. Antes de cada
+envio o sistema confere novamente o vencimento, o pagamento e o destinatário.
+Se a reserva parar antes do envio, ela volta à fila depois de cinco minutos.
+Recusas confirmadas permitem até três tentativas.
+
+Quando aparecer **Conferir envio**, veja no WhatsApp se a mensagem chegou.
+Se não chegou, avise o destinatário manualmente. O sistema não repete um
+envio duvidoso. A falta de resposta pode ocorrer depois da entrega.
+

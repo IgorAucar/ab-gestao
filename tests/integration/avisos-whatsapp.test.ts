@@ -135,8 +135,11 @@ describe.skipIf(!temBanco)("avisos no WhatsApp (integração)", () => {
     });
     const hoje = "2027-06-03";
     const canal = canalFalso();
-    const interrompido = { ...canal, async enviar(): Promise<never> { throw new Error("Interrupção"); } };
-    await expect(executarAvisosWhatsapp({ hoje, canal: interrompido })).rejects.toThrow("Interrupção");
+    // Simula a parada antes de chamar o canal. Depois da chamada o resultado é incerto.
+    await prisma.avisoWhatsapp.create({ data: {
+      despesaId: conta.id, usuarioId: neto.id, telefone: "5592991234567",
+      tipo: "SETE_DIAS", vencimento: conta.vencimento, status: "RESERVADO",
+    } });
     await executarAvisosWhatsapp({ hoje, canal });
     expect(canal.envios).toHaveLength(0);
     const where = { despesaId: conta.id };
@@ -168,7 +171,7 @@ describe.skipIf(!temBanco)("avisos no WhatsApp (integração)", () => {
       await canal.enviar(e);
       throw new Error("Confirmação perdida");
     } };
-    await executarAvisosWhatsapp({ hoje, canal: falha }).catch((erro) => expect(erro.message).toBe("Confirmação perdida"));
+    expect((await executarAvisosWhatsapp({ hoje, canal: falha })).erros).toBe(1);
     const where = { despesaId: conta.id };
     await prisma.avisoWhatsapp.updateMany({ where, data: { alteradoEm: new Date(0) } });
     await executarAvisosWhatsapp({ hoje, canal });
