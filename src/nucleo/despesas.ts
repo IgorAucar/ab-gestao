@@ -213,7 +213,11 @@ export async function excluirDespesa(ator: Ator, id: string): Promise<string[]> 
     throw new ErroRegra("Esta conta vem de um pagamento fixo da equipe: ajuste o valor do mês ou desative o pagamento fixo.");
   }
   const anexos = await prisma.anexo.findMany({ where: { despesaId: id }, select: { chave: true } });
-  await prisma.despesa.delete({ where: { id } });
+  const { count } = await prisma.despesa.deleteMany({ where: { id, pagoEm: null, pagamentoFixoId: null } });
+  if (!count) {
+    await carregar(id); // Se outra pessoa já excluiu, informa que a conta não existe.
+    throw new ErroRegra("Conta paga não pode ser excluída. Desfaça o pagamento antes.");
+  }
   return anexos.map((a) => a.chave);
 }
 

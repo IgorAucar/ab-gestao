@@ -100,12 +100,16 @@ export async function criarContrato(ator: Ator, dados: DadosContrato) {
 export async function editarContrato(ator: Ator, id: string, dados: DadosContrato & { ativo: boolean }) {
   exigir(ator, "contratos.criar");
   const data = validar(dados);
-  const financeiro = await financeiroDoContrato(prisma, id);
-  if (dados.limiteCentavos < financeiro.faturado) {
-    throw new ErroRegra("O limite não pode ficar abaixo do que já foi cobrado nas medições fechadas.");
-  }
   try {
-    return await prisma.contrato.update({ where: { id }, data: { ...data, ativo: dados.ativo } });
+    return await prisma.$transaction(async (tx) => {
+      // Mesma trava do fechamento, antes de consultar o total já cobrado.
+      await tx.$queryRaw`SELECT id FROM "contratos" WHERE id = ${id} FOR UPDATE`;
+      const financeiro = await financeiroDoContrato(tx, id);
+      if (dados.limiteCentavos < financeiro.faturado) {
+        throw new ErroRegra("O limite não pode ficar abaixo do que já foi cobrado nas medições fechadas.");
+      }
+      return tx.contrato.update({ where: { id }, data: { ...data, ativo: dados.ativo } });
+    });
   } catch (erro) {
     erroNomeRepetido(erro);
   }

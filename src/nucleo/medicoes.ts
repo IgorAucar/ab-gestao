@@ -204,6 +204,8 @@ export async function fecharMedicao(ator: Ator, medicaoId: string): Promise<numb
     const medicao = await travarMedicao(tx, medicaoId);
     exigirAberta(medicao);
 
+    // Aguarda ajustes de preço e cancelamentos antes de somar os serviços.
+    await tx.$queryRaw`SELECT id FROM "servicos" WHERE "medicaoId" = ${medicaoId} ORDER BY id FOR UPDATE`;
     const servicos = await tx.servico.findMany({ where: { medicaoId } });
     const { saldo } = await financeiroDoContrato(tx, medicao.contratoId);
     const total = validarFechamento({
