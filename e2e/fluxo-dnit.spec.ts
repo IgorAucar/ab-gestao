@@ -2,6 +2,7 @@
 // Neto configura → cria usuários e o DNIT → Bruno registra (com foto) e lança custo
 // → Carol orça → Neto aprova → Bruno registra a autorização → Neto fecha a medição.
 import { expect, test, type Page } from "@playwright/test";
+import { conferirCelular } from "./celular";
 
 // PNG 1x1 válido para simular a foto do local.
 const FOTO = Buffer.from(
@@ -42,6 +43,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
   await test.step("configuração inicial cria o Neto (administrador)", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/configuracao-inicial/);
+    await conferirCelular(page, "configuracao");
     await page.getByLabel("Nome").fill("Neto");
     await page.getByLabel("E-mail").fill("neto@ab.com");
     await page.getByLabel(/^Senha \(mínimo/).fill(SENHAS.neto);
@@ -78,6 +80,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator(".regua-saldo")).toContainText("R$ 900.000,00");
     urlContrato = page.url();
     await sair(page);
+    await conferirCelular(page, "login");
   });
 
   await test.step("Bruno registra o serviço com foto e lança a cotação", async () => {
@@ -90,6 +93,11 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     // Várias fotos: a segunda escolha soma à primeira, e dá para tirar uma antes de enviar.
     const fotos = page.getByLabel("Fotos do local (opcional)");
     const foto = (name: string) => ({ name, mimeType: "image/png", buffer: FOTO });
+    const longo = "Orcamento_reforma_bloco_A_versao_01.png";
+    await fotos.setInputFiles(foto(longo));
+    await expect(page.getByText(longo, { exact: true })).toBeVisible();
+    await conferirCelular(page, "novo-servico");
+    await page.getByRole("button", { name: "Tirar " + longo }).click();
     await fotos.setInputFiles(foto("local.png"));
     await fotos.setInputFiles([foto("telhado.png"), foto("engano.png")]);
     await expect(page.getByText("3 arquivos escolhidos")).toBeVisible();
@@ -288,5 +296,27 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("button", { name: "Verificar e mandar avisos agora" }).click();
     await expect(page.getByText(/Verificado|simulado/).first()).toBeVisible();
     await page.screenshot({ path: "test-results/telas/whatsapp.png", fullPage: true });
+  });
+
+  await test.step("Telas com dados em 375 px", async () => {
+    const telas = {
+      inicio: "/", usuarios: "/usuarios", equipe: "/equipe", lembretes: "/lembretes",
+      whatsapp: "/whatsapp", "novo-contrato": "/contratos/novo", contrato: urlContrato,
+      editar: urlContrato + "/editar", painel: urlContrato + "/painel",
+      contas: urlContrato + "/contas", servico: urlServico, medicao: urlMedicao,
+    };
+    for (const [nome, url] of Object.entries(telas)) {
+      await page.goto(url);
+      expect(new URL(page.url()).pathname).toBe(new URL(url, page.url()).pathname);
+      await conferirCelular(page, nome);
+      const formularios = page.locator("main details:not([open])");
+      if (await formularios.count()) {
+        await formularios.evaluateAll((itens) => itens.forEach((item) => item.setAttribute("open", "")));
+        await conferirCelular(page, nome + "-aberto");
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.locator(".abas-mais > summary").click();
+    await conferirCelular(page, "menu");
   });
 });
