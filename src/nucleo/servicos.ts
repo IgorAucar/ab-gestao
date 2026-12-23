@@ -1,9 +1,8 @@
 // Ficha do serviço: registro, orçamento, custos, aprovação e autorização.
 // Toda função confere permissão e status. Preço final e lucro só saem para o ADMIN.
-import { Prisma, type TipoCusto } from "@prisma/client";
+import { Prisma, type Despesa, type ItemCusto, type Servico, type TipoCusto } from "@prisma/client";
 import { exigir, pode, type Ator } from "@/dominio/permissoes";
-import { custoDoServico, situacaoDaConta, type Situacao } from "@/dominio/financeiro";
-import { dataDoBanco } from "@/dominio/periodo";
+import { custoDoServico, type Situacao } from "@/dominio/financeiro";
 import {
   calcularLucro,
   exigirStatus,
@@ -20,6 +19,7 @@ import {
 import { hojeManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroPermissao, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
+import { custoDaConta, datasDaConta } from "./dados-conta";
 
 type Tx = Prisma.TransactionClient;
 
@@ -429,19 +429,7 @@ export type ServicoDTO = ServicoResumoDTO & {
   verFinanceiro: boolean;
 };
 
-function custoDTO(
-  i: {
-    id: string;
-    tipo: TipoCusto;
-    descricao: string;
-    fornecedor: string | null;
-    valor: Prisma.Decimal;
-    aprovado: boolean;
-    substituiId: string | null;
-    criadoEm: Date;
-  },
-  comConta = new Set<string>(),
-): CustoDTO {
+function custoDTO(i: ItemCusto, comConta = new Set<string>()): CustoDTO {
   return {
     id: i.id,
     tipo: i.tipo,
@@ -455,45 +443,85 @@ function custoDTO(
   };
 }
 
-export async function listarServicos(
-  ator: Ator,
-  contratoId: string,
-  filtro: { status?: StatusServico[] } = {},
-): Promise<ServicoResumoDTO[]> {
+function acessoAoServico(ator: Ator) {
   exigir(ator, "servicos.ver");
-  const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
-  const verMedicao = pode(ator.papel, "medicoes.gerenciar");
-  const servicos = await prisma.servico.findMany({
-    where: { contratoId, ...(filtro.status ? { status: { in: filtro.status } } : {}) },
-    include: {
-      medicao: verMedicao ? { select: { id: true, referencia: true, status: true } } : false,
-      _count: { select: { itens: { where: { ativo: true, aprovado: false } } } },
-    },
-    orderBy: { numero: "desc" },
-  });
-  return servicos.map((s) => ({
+  return {
+    verFinanceiro: pode(ator.papel, "financeiro.verPrecoFinal"),
+    verMedicao: pode(ator.papel, "medicoes.gerenciar"),
+  };
+}
+
+const dadosMedicao = { select: { id: true, referencia: true, status: true } } as const;
+
+function resumoServico(
+  s: Servico & { medicao?: ServicoResumoDTO["medicao"] },
+  acesso: ReturnType<typeof acessoAoServico>,
+): Omit<ServicoResumoDTO, "custosPendentes"> {
+  return {
     id: s.id,
     numero: s.numero,
     titulo: s.titulo,
     local: s.local,
     status: s.status,
     valorOrcado: centavosOuNulo(s.valorOrcado),
-    valorFinal: verFinanceiro ? centavosOuNulo(s.valorFinal) : null,
-    custosPendentes: s._count.itens,
-    medicao: verMedicao ? s.medicao : null,
+    valorFinal: acesso.verFinanceiro ? centavosOuNulo(s.valorFinal) : null,
+    medicao: acesso.verMedicao ? s.medicao ?? null : null,
     criadoEm: s.criadoEm,
+  };
+}
+
+function custosDaFicha(itens: ItemCusto[], despesas: Despesa[], verFinanceiro: boolean, valorFinal: number | null) {
+  const hoje = hojeManaus();
+  const contas: ContaLigadaDTO[] = despesas.map((d) => ({
+    id: d.id,
+    descricao: d.descricao,
+    ...custoDaConta(d),
+    ...datasDaConta(d, hoje),
   }));
+  const comConta = new Set(contas.flatMap((c) => c.itemCustoId ? [c.itemCustoId] : []));
+  const custos = itens.filter((i) => i.ativo).map((i) => custoDTO(i, comConta));
+  const resumo = resumirCustos(custos.map((c) => ({ valorCentavos: c.valor, aprovado: c.aprovado, ativo: true })));
+  const custo = custoDoServico({ contasLigadas: contas, custosAprovados: custos.filter((c) => c.aprovado) });
+  return {
+    custos,
+    custosAnteriores: itens.filter((i) => !i.ativo).map((i) => custoDTO(i)),
+    contas,
+    custosPendentes: resumo.qtdPendentes,
+    totais: {
+      custosAprovados: resumo.aprovados,
+      custosPendentes: resumo.pendentes,
+      custoReal: verFinanceiro ? custo.real : 0,
+      custoEstimado: verFinanceiro ? custo.estimado : resumo.aprovados,
+      lucro: verFinanceiro ? calcularLucro(valorFinal, custo.total) : null,
+    },
+  };
+}
+
+export async function listarServicos(
+  ator: Ator,
+  contratoId: string,
+  filtro: { status?: StatusServico[] } = {},
+): Promise<ServicoResumoDTO[]> {
+  const acesso = acessoAoServico(ator);
+  const servicos = await prisma.servico.findMany({
+    where: { contratoId, ...(filtro.status ? { status: { in: filtro.status } } : {}) },
+    include: {
+      medicao: acesso.verMedicao ? dadosMedicao : false,
+      _count: { select: { itens: { where: { ativo: true, aprovado: false } } } },
+    },
+    orderBy: { numero: "desc" },
+  });
+  return servicos.map((s) => ({ ...resumoServico(s, acesso), custosPendentes: s._count.itens }));
 }
 
 export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> {
-  exigir(ator, "servicos.ver");
-  const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
-  const verMedicao = pode(ator.papel, "medicoes.gerenciar");
+  const acesso = acessoAoServico(ator);
+  const { verMedicao, verFinanceiro } = acesso;
   const s = await prisma.servico.findUnique({
     where: { id },
     include: {
       contrato: { select: { id: true, nome: true } },
-      medicao: verMedicao ? { select: { id: true, referencia: true, status: true } } : false,
+      medicao: verMedicao ? dadosMedicao : false,
       criadoPor: { select: { nome: true } },
       itens: { orderBy: { criadoEm: "asc" } },
       anexos: { orderBy: { criadoEm: "desc" }, include: { enviadoPor: { select: { nome: true } } } },
@@ -507,56 +535,15 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
   });
   if (!s) throw new ErroNaoEncontrado("Serviço");
 
-  const hoje = hojeManaus();
-  const contas: ContaLigadaDTO[] = (s.despesas ?? []).map((d) => {
-    const vencimento = dataDoBanco(d.vencimento)!;
-    const pagoEm = dataDoBanco(d.pagoEm);
-    return {
-      id: d.id,
-      descricao: d.descricao,
-      // Conta paga vale pelo que foi pago; em aberto, pelo valor previsto.
-      valor: pagoEm && d.valorPago ? decimalParaCentavos(d.valorPago) : decimalParaCentavos(d.valor),
-      vencimento,
-      pagoEm,
-      situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
-      itemCustoId: d.itemCustoId,
-    };
-  });
-  const comConta = new Set(contas.map((c) => c.itemCustoId).filter((x): x is string => Boolean(x)));
-  const custos = s.itens.filter((i) => i.ativo).map((i) => custoDTO(i, comConta));
-  const resumo = resumirCustos(custos.map((c) => ({ valorCentavos: c.valor, aprovado: c.aprovado, ativo: true })));
-  const custo = custoDoServico({
-    contasLigadas: contas.map((c) => ({ valor: c.valor, itemCustoId: c.itemCustoId })),
-    custosAprovados: custos.filter((c) => c.aprovado).map((c) => ({ id: c.id, valor: c.valor })),
-  });
-  const valorFinal = centavosOuNulo(s.valorFinal);
-
+  const resumo = resumoServico(s, acesso);
   return {
-    id: s.id,
-    numero: s.numero,
-    titulo: s.titulo,
-    local: s.local,
-    status: s.status,
+    ...resumo,
+    ...custosDaFicha(s.itens, s.despesas ?? [], verFinanceiro, resumo.valorFinal),
     descricao: s.descricao,
-    valorOrcado: centavosOuNulo(s.valorOrcado),
-    valorFinal: verFinanceiro ? valorFinal : null,
-    custosPendentes: resumo.qtdPendentes,
-    medicao: verMedicao ? s.medicao : null,
-    criadoEm: s.criadoEm,
     contrato: s.contrato,
     autorizacaoData: s.autorizacaoData,
     autorizacaoReferencia: s.autorizacaoReferencia,
     criadoPor: s.criadoPor.nome,
-    custos,
-    custosAnteriores: s.itens.filter((i) => !i.ativo).map((i) => custoDTO(i)),
-    totais: {
-      custosAprovados: resumo.aprovados,
-      custosPendentes: resumo.pendentes,
-      custoReal: verFinanceiro ? custo.real : 0,
-      custoEstimado: verFinanceiro ? custo.estimado : resumo.aprovados,
-      lucro: verFinanceiro ? calcularLucro(valorFinal, custo.total) : null,
-    },
-    contas,
     anexos: s.anexos.map((a) => ({
       id: a.id,
       tipo: a.tipo,

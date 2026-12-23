@@ -5,7 +5,6 @@ import { somarDias } from "@/dominio/calendario";
 import {
   CATEGORIAS,
   categoriaDoCusto,
-  situacaoDaConta,
   type Situacao,
 } from "@/dominio/financeiro";
 import { dataDoBanco } from "@/dominio/periodo";
@@ -14,6 +13,7 @@ import { centavosOuNulo, centavosParaDecimalTexto, decimalParaCentavos } from "@
 import { hojeManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
+import { datasDaConta } from "./dados-conta";
 
 export type DadosDespesa = {
   categoria: string;
@@ -55,8 +55,6 @@ const incluir = {
 type DespesaComRelacoes = Prisma.DespesaGetPayload<{ include: typeof incluir }>;
 
 export function paraDTO(d: DespesaComRelacoes, hoje = hojeManaus()): DespesaDTO {
-  const vencimento = dataDoBanco(d.vencimento)!;
-  const pagoEm = dataDoBanco(d.pagoEm);
   return {
     id: d.id,
     contratoId: d.contratoId,
@@ -64,10 +62,8 @@ export function paraDTO(d: DespesaComRelacoes, hoje = hojeManaus()): DespesaDTO 
     descricao: d.descricao,
     favorecido: d.favorecido,
     valor: decimalParaCentavos(d.valor),
-    vencimento,
-    pagoEm,
+    ...datasDaConta(d, hoje),
     valorPago: centavosOuNulo(d.valorPago),
-    situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
     observacao: d.observacao,
     servico: d.servico,
     itemCustoId: d.itemCustoId,
