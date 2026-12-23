@@ -42,8 +42,9 @@ Cobre os passos 1 a 5 do caminho do serviço da proposta.
 Regras de visibilidade: preço final, lucro, saldo, medições → só ADMIN.
 Bruno e Carol veem orçamento e custos. RH ainda não acessa serviços.
 
-Fica para depois (anotado): limite de tentativas de login; armazenamento
-externo de anexos se a hospedagem não tiver disco permanente.
+Login com bloqueio de 15 minutos após 5 falhas por conta ou, na publicação
+com Caddy, 30 por origem. A contagem usa uma janela de 15 minutos.
+Fica para depois o armazenamento externo de anexos se a hospedagem não tiver disco permanente.
 
 ## Etapa 2 — Financeiro ✅ (branch `etapa-2`)
 

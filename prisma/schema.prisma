@@ -22,6 +22,15 @@ enum Papel {
   RH // Josy: avisos de pagamento da equipe (acesso a confirmar)
 }
 
+model LimiteLogin {
+  chave     String   @id
+  falhas    Int
+  expiraEm  DateTime
+
+  @@index([expiraEm])
+  @@map("limites_login")
+}
+
 model Usuario {
   id             String   @id @default(cuid())
   nome           String

@@ -17,10 +17,34 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function autenticar(email: string, senha: string): Promise<UsuarioSessao | null> {
+// Reserva antes de conferir a senha para que pedidos simultâneos respeitem o limite.
+// Ao atingir o limite, conta 15 minutos completos sem prolongar a cada recusa.
+async function reservarTentativa(chave: string, limite: number) {
+  const alteradas = await prisma.$executeRaw`
+    INSERT INTO limites_login (chave, falhas, "expiraEm")
+    VALUES (${chave}, 1, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '15 minutes')
+    ON CONFLICT (chave) DO UPDATE SET
+      falhas = limites_login.falhas + 1,
+      "expiraEm" = CASE WHEN limites_login.falhas + 1 = ${limite}
+        THEN EXCLUDED."expiraEm" ELSE limites_login."expiraEm" END
+    WHERE limites_login.falhas < ${limite}`;
+  if (!alteradas) console.warn("Login recusado pelo limite de tentativas por", chave.startsWith("ip:") ? "origem" : "conta");
+  return alteradas > 0;
+}
+
+export async function autenticar(email: string, senha: string, origem?: string): Promise<UsuarioSessao | null> {
+  await prisma.$executeRaw`DELETE FROM limites_login WHERE "expiraEm" <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')`;
+  const ip = origem ? "ip:" + hashToken(origem) : null;
+  if (ip && !(await reservarTentativa(ip, 30))) return null;
   const usuario = await prisma.usuario.findUnique({ where: { email: normalizarEmail(email) } });
   if (!usuario || !usuario.ativo) return null;
+  const chave = "conta:" + usuario.id;
+  if (!(await reservarTentativa(chave, 5))) return null;
   if (!(await conferirSenha(senha, usuario.senhaHash))) return null;
+  await prisma.limiteLogin.deleteMany({ where: { chave } });
+  if (ip) {
+    await prisma.limiteLogin.updateMany({ where: { chave: ip, falhas: { gt: 0 } }, data: { falhas: { decrement: 1 } } });
+  }
   return { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel };
 }
 
