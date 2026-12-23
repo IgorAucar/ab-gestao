@@ -1,6 +1,7 @@
 // Início: o que importa hoje, por perfil.
 // Ordem: números do dia (clicáveis) → o que depende de você → vencimentos →
-// contratos. Preço final, saldo e contas só aparecem para o ADMIN.
+// contratos. No celular os números do dia dão lugar a linhas de resumo que abrem,
+// e o saldo do contrato vem primeiro. Preço final, saldo e contas só aparecem para o ADMIN.
 import Link from "next/link";
 import {
   CalendarClock,
@@ -15,7 +16,8 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { ListaLembretes } from "@/componentes/ListaLembretes";
+import { GrupoRecolhivel } from "@/componentes/GrupoRecolhivel";
+import { ListaLembretes, POUCOS } from "@/componentes/ListaLembretes";
 import { Contagem, Etiqueta, MedidorContrato, Vazio } from "@/componentes/ui";
 import { pode } from "@/dominio/permissoes";
 import { formatarCentavos } from "@/lib/dinheiro";
@@ -95,12 +97,13 @@ export default async function Inicio() {
   const vencendo = itensVencendo.length;
   const soma = (lista: { valor: number }[]) => lista.reduce((s, i) => s + i.valor, 0);
 
-  const saudacao = (resumo: string, acao?: React.ReactNode) => (
+  const saudacao = (resumo: string, acao?: React.ReactNode, repetido = false) => (
     <header className="cabecalho inicio-cabecalho">
       <div className="cabecalho-texto">
         <p className="inicio-data">{hojePorExtenso()}</p>
         <h1>Olá, {primeiroNome}</h1>
-        <p className="cabecalho-meta">{resumo}</p>
+        {/* no celular as linhas de resumo já dizem isso */}
+        <p className={`cabecalho-meta ${repetido ? "so-tela-larga" : ""}`}>{resumo}</p>
       </div>
       {acao && <div className="cabecalho-acoes">{acao}</div>}
     </header>
@@ -117,7 +120,7 @@ export default async function Inicio() {
           Ver todos
         </Link>
       </div>
-      <ListaLembretes grupos={avisos} comLinks={comLinks} mostrarContrato={mostrarContrato} />
+      <ListaLembretes grupos={avisos} comLinks={comLinks} mostrarContrato={mostrarContrato} recolher={comLinks} />
     </section>
   );
 
@@ -151,6 +154,12 @@ export default async function Inicio() {
   const podeCriar = pode(usuario.papel, "contratos.criar");
   const podeRegistrar = pode(usuario.papel, "servicos.registrar");
   const ativos = contratos.filter((c) => c.ativo);
+  // Com um contrato só em andamento, o nome dele em cada linha é repetição.
+  const nomesNasLinhas = [
+    ...grupos.flatMap((g) => g.itens.map((i) => i.contrato)),
+    ...avisos.flatMap((g) => g.itens.map((i) => i.contrato.nome)),
+  ];
+  const mostrarContrato = ativos.length > 1 || nomesNasLinhas.some((nome) => nome !== ativos[0]?.nome);
   const totalPendencias = grupos.reduce((s, g) => s + g.itens.length, 0);
   const unico = ativos.length === 1 ? ativos[0] : undefined;
 
@@ -217,6 +226,7 @@ export default async function Inicio() {
             Novo serviço
           </Link>
         ),
+        partes.length > 0,
       )}
 
       {avisosParaConferir > 0 && (
@@ -248,10 +258,16 @@ export default async function Inicio() {
             </Vazio>
           ) : (
             grupos.map((g) => (
-              <div key={g.titulo} className="grupo">
-                <h3 className="grupo-titulo">
-                  <Contagem cor={g.cor} n={g.itens.length} /> {g.titulo}
-                </h3>
+              <GrupoRecolhivel
+                key={g.titulo}
+                chave={g.titulo}
+                abertoNoInicio={totalPendencias <= POUCOS}
+                titulo={
+                  <>
+                    <Contagem cor={g.cor} n={g.itens.length} /> {g.titulo}
+                  </>
+                }
+              >
                 <ul className="lista">
                   {g.itens.map((s) => (
                     <li key={s.id}>
@@ -261,7 +277,7 @@ export default async function Inicio() {
                           <span className="linha-titulo">{s.titulo}</span>
                           <span className="linha-sub">
                             <span>{s.local}</span>
-                            {contratos.length > 1 && <span>{s.contrato}</span>}
+                            {mostrarContrato && <span>{s.contrato}</span>}
                           </span>
                         </span>
                         <ChevronRight aria-hidden="true" className="seta" />
@@ -269,14 +285,14 @@ export default async function Inicio() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </GrupoRecolhivel>
             ))
           )}
         </section>
 
-        {(avisos.length > 0 || ehFinanceiro) && cartaoVencimentos(ehFinanceiro, contratos.length > 1)}
+        {(avisos.length > 0 || ehFinanceiro) && cartaoVencimentos(ehFinanceiro, mostrarContrato)}
 
-      <section className="inicio-contratos" aria-labelledby="titulo-contratos">
+      <section className={`inicio-contratos ${ehFinanceiro ? "inicio-contratos-saldo" : ""}`} aria-labelledby="titulo-contratos">
         <h2 id="titulo-contratos" className="so-leitor">
           Contratos
         </h2>
@@ -316,18 +332,24 @@ export default async function Inicio() {
                     emMontagem={c.financeiro.emMedicao}
                     saldo={c.financeiro.saldo}
                   />
-                  <div className="contrato-atalhos">
+                  <div className={`contrato-atalhos ${unico ? "contrato-atalhos-unico" : ""}`}>
                     <Link href={`/contratos/${c.id}`}>
                       <ClipboardList aria-hidden="true" />
-                      Serviços e medições
+                      <span>
+                        Serviços<span className="nome-longo"> e medições</span>
+                      </span>
                     </Link>
                     <Link href={`/contratos/${c.id}/contas`}>
                       <ReceiptText aria-hidden="true" />
-                      Contas a pagar
+                      <span>
+                        Contas<span className="nome-longo"> a pagar</span>
+                      </span>
                     </Link>
                     <Link href={`/contratos/${c.id}/painel`}>
                       <ChartColumn aria-hidden="true" />
-                      Painel financeiro
+                      <span>
+                        Painel<span className="nome-longo"> financeiro</span>
+                      </span>
                     </Link>
                   </div>
                 </article>
@@ -350,12 +372,23 @@ export default async function Inicio() {
           </div>
         )}
         {podeCriar && (
-          <Link href="/contratos/novo" className="botao botao-secundario inicio-novo-contrato">
+          <Link
+            href="/contratos/novo"
+            className={`botao botao-secundario inicio-novo-contrato ${contratos.length > 0 ? "so-tela-larga" : ""}`}
+          >
             <Plus aria-hidden="true" />
             Novo contrato
           </Link>
         )}
       </section>
+
+        {/* no celular o contrato vem primeiro; este botão fica no fim da tela */}
+        {podeCriar && contratos.length > 0 && (
+          <Link href="/contratos/novo" className="botao botao-secundario inicio-novo-contrato-celular">
+            <Plus aria-hidden="true" />
+            Novo contrato
+          </Link>
+        )}
       </div>
     </>
   );

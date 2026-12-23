@@ -357,6 +357,29 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
         await conferirCelular(page, nome + "-aberto");
       }
     }
+    // Início no celular: saldo antes das listas, grupos que abrem e fecham, menu colado embaixo.
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/");
+    await expect(page.locator(".inicio-numeros")).toBeHidden();
+    const topo = async (seletor: string) => (await page.locator(seletor).boundingBox())!.y;
+    expect(await topo(".cartao-contrato")).toBeLessThan(await topo("#precisa-de-voce"));
+    const grupo = page.locator(".grupo-recolhivel").first();
+    const abrir = grupo.locator(".grupo-abrir");
+    const estava = (await abrir.getAttribute("aria-expanded")) === "true";
+    await expect(grupo.locator(".lista")).toBeVisible({ visible: estava });
+    await abrir.click();
+    await expect(grupo.locator(".lista")).toBeVisible({ visible: !estava });
+    await page.reload();
+    await expect(grupo.locator(".lista")).toBeVisible({ visible: !estava }); // continua como a pessoa deixou
+    const menu = (await page.locator(".abas-movel").boundingBox())!;
+    expect([menu.x, menu.width, menu.y + menu.height]).toEqual([0, 375, 667]);
+    // No computador as listas ficam sempre abertas, mesmo recolhidas no celular.
+    await grupo.locator(".grupo-abrir").evaluate((b) => b.getAttribute("aria-expanded") === "true" && (b as HTMLElement).click());
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(grupo.locator(".lista")).toBeVisible();
+    await expect(abrir).toBeHidden();
+    await expect(page.locator(".inicio-numeros")).toBeVisible();
+
     await page.setViewportSize({ width: 375, height: 667 });
     await page.locator(".abas-mais > summary").click();
     await conferirCelular(page, "menu");

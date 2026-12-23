@@ -97,7 +97,7 @@
   --controle-altura: 44px;
   --lateral: 17.5rem;
   --icone-circulo: 36px;
-  --abas-altura: 5rem;
+  --abas-altura: 4.5rem;
 
   /* nomes antigos (ainda usados em estilos inline das telas) */
   --tinta: var(--cor-texto);
@@ -2167,6 +2167,15 @@ svg.seta {
   margin-top: var(--esp-4);
 }
 
+.inicio-novo-contrato-celular,
+.grupo-abrir {
+  display: none;
+}
+
+.grupo-fixo {
+  display: contents;
+}
+
 /* medidor em cápsula: quanto do contrato já foi cobrado e o que está em montagem */
 .medidor {
   display: grid;
@@ -3397,18 +3406,25 @@ svg.seta {
 
   .abas-movel {
     position: fixed;
-    left: var(--esp-3);
-    right: var(--esp-3);
-    bottom: calc(var(--esp-3) + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 30;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    padding: var(--esp-1);
-    border: 1px solid var(--cor-borda);
-    border-radius: var(--raio-painel);
+    padding: var(--esp-1) var(--esp-2) calc(var(--esp-1) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cor-borda);
     background: var(--cor-superficie);
-    box-shadow: var(--sombra-flutuante);
+  }
+
+  /* o Safari do iPhone deixa ver a página atrás da barra dele: cobre com branco */
+  .abas-movel::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 8rem;
+    background: var(--cor-superficie);
   }
 
   .abas-movel > a,
@@ -3774,5 +3790,150 @@ svg.seta {
     min-height: var(--controle-altura);
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Início no celular: saldo primeiro, resumo no lugar das listas
+   --------------------------------------------------------------------- */
+@media (max-width: 37.5rem) {
+  .inicio-numeros,
+  .so-tela-larga {
+    display: none;
+  }
+
+  .inicio-grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-6);
+  }
+
+  .inicio-contratos-saldo {
+    order: -1;
+  }
+
+  .inicio-novo-contrato-celular {
+    display: inline-flex;
+  }
+
+  /* contrato: saldo e valores, sem a cápsula */
+  .cartao-contrato .medidor-capsula {
+    max-width: none;
+  }
+
+  .cartao-contrato .medidor-capsula svg {
+    display: none;
+  }
+
+  .cartao-contrato .medidor-centro {
+    position: static;
+    justify-items: start;
+    place-content: start;
+  }
+
+  .cartao-contrato .medidor-centro strong {
+    font-size: var(--tipo-hero);
+    line-height: 1.1;
+  }
+
+  .cartao-contrato h3 {
+    font-size: var(--tipo-titulo-card);
+  }
+
+  .contrato-orgao {
+    display: none;
+  }
+
+  .contrato-atalhos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .contrato-atalhos a {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--esp-1);
+    padding: var(--esp-2) var(--esp-1);
+    border-radius: var(--raio-controle);
+  }
+
+  /* com um contrato só, Serviços e Contas já estão no menu de baixo */
+  .contrato-atalhos-unico {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contrato-atalhos-unico a {
+    flex-direction: row;
+    gap: var(--esp-2);
+  }
+
+  .contrato-atalhos-unico a:not(:last-child) {
+    display: none;
+  }
+
+  .contrato-atalhos:not(.contrato-atalhos-unico) .nome-longo {
+    display: none;
+  }
+
+  /* cada grupo é uma linha que abre */
+  .grupo-recolhivel .grupo-fixo {
+    display: none;
+  }
+
+  .inicio-grade .grupo-recolhivel {
+    margin-top: var(--esp-2);
+  }
+
+  .grupo-recolhivel .grupo-titulo {
+    margin: 0;
+  }
+
+  .grupo-abrir {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2) var(--esp-3);
+    width: 100%;
+    min-height: 3.25rem;
+    padding: var(--esp-2) var(--esp-3);
+    border: 0;
+    border-radius: var(--raio-controle);
+    background: var(--cor-superficie-suave);
+    color: var(--cor-texto);
+    font: inherit;
+    font-size: var(--tipo-corpo);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .grupo-resumo {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .grupo-abrir svg {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-left: auto;
+    color: var(--cor-texto-secundario);
+    transition: transform 0.15s ease-out;
+  }
+
+  .grupo-resumo + svg {
+    margin-left: 0;
+  }
+
+  .grupo-abrir[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .grupo-fechado {
+    display: none;
+  }
+
+  .grupo-recolhivel .lista {
+    padding: var(--esp-1) 0 var(--esp-2);
+  }
+
+  .grupo-recolhivel .lista > li {
+    border-bottom: 0;
   }
 }

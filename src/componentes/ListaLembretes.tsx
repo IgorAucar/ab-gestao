@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { GrupoRecolhivel } from "@/componentes/GrupoRecolhivel";
 import { Contagem, Valor, Vazio, dataCurta } from "@/componentes/ui";
 import { COR_SITUACAO } from "@/dominio/financeiro";
+import { formatarCentavos } from "@/lib/dinheiro";
 import type { GrupoLembretes } from "@/nucleo/lembretes";
+
+/** Até este total, a lista já abre no Início do celular: não vale um toque a mais. */
+export const POUCOS = 3;
 
 export function ListaLembretes({
   grupos,
@@ -9,12 +14,15 @@ export function ListaLembretes({
   mostrarContrato = true,
   paginaPorGrupo = {},
   porPagina = 50,
+  recolher = false,
 }: {
   grupos: GrupoLembretes[];
   comLinks: boolean;
   mostrarContrato?: boolean;
   paginaPorGrupo?: Record<string, string | string[] | undefined>;
   porPagina?: number;
+  /** Início: no celular cada grupo vira uma linha de resumo. */
+  recolher?: boolean;
 }) {
   if (grupos.length === 0) {
     return (
@@ -23,6 +31,7 @@ export function ListaLembretes({
       </Vazio>
     );
   }
+  const total = grupos.reduce((s, g) => s + g.itens.length, 0);
   return (
     <>
       {grupos.map((g) => {
@@ -31,11 +40,13 @@ export function ListaLembretes({
         const atual = Math.min(paginas, Math.max(1, Math.floor(Number(paginaPorGrupo[g.situacao])) || 1));
         const inicio = (atual - 1) * porPagina;
         const link = (pagina: number) => `/lembretes?${g.situacao}=${pagina}#${g.situacao}`;
-        return (
-          <div key={g.situacao} id={g.situacao} className="grupo">
-            <h3 className="grupo-titulo">
-              <Contagem cor={cor} n={g.itens.length} /> {g.titulo}
-            </h3>
+        const nome = (
+          <>
+            <Contagem cor={cor} n={g.itens.length} /> {g.titulo}
+          </>
+        );
+        const lista = (
+          <>
             <ul className="lista">
               {g.itens.slice(inicio, inicio + porPagina).map((i) => {
                 const titulo = <span className="linha-titulo">{i.descricao}</span>;
@@ -75,6 +86,25 @@ export function ListaLembretes({
                 {atual < paginas && <Link className="botao botao-secundario" href={link(atual + 1)}>Próxima</Link>}
               </nav>
             )}
+          </>
+        );
+        if (recolher) {
+          return (
+            <GrupoRecolhivel
+              key={g.situacao}
+              chave={g.situacao}
+              titulo={nome}
+              resumo={formatarCentavos(g.itens.reduce((s, i) => s + i.valor, 0))}
+              abertoNoInicio={total <= POUCOS}
+            >
+              {lista}
+            </GrupoRecolhivel>
+          );
+        }
+        return (
+          <div key={g.situacao} id={g.situacao} className="grupo">
+            <h3 className="grupo-titulo">{nome}</h3>
+            {lista}
           </div>
         );
       })}

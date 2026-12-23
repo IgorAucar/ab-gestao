@@ -171,7 +171,7 @@ Nenhum espaçamento fora dessa lista (nada de 0.35rem, 0.9rem, 1.15rem…).
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--raio-painel` | 28 px | menu lateral, barra de abas e painel "Mais" do celular |
+| `--raio-painel` | 28 px | menu lateral e painel "Mais" do celular |
 | `--raio-card` | 22 px | cards, hero, KPI, linhas de alerta |
 | `--raio-controle` | 12 px | campos, itens do menu |
 | `--raio-selo` | 6 px | contagens pequenas |
@@ -182,7 +182,7 @@ Nenhum espaçamento fora dessa lista (nada de 0.35rem, 0.9rem, 1.15rem…).
 | Token | Valor | Uso |
 |---|---|---|
 | `--sombra-card` | `0 1px 2px rgb(15 42 92 / 0.03), 0 12px 32px rgb(15 42 92 / 0.05)` | todos os cards e KPIs |
-| `--sombra-flutuante` | `0 12px 32px rgb(15 23 42 / 0.16)` | só o que flutua: aviso fixo, painel "Mais", barra de abas do celular |
+| `--sombra-flutuante` | `0 12px 32px rgb(15 23 42 / 0.16)` | só o que flutua: aviso fixo, painel "Mais" |
 
 Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 (`--cor-borda-forte`). Sem sombra colorida em botões e sem sombra no hero.
@@ -335,8 +335,16 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
   solto 12 px da borda, raio 28, itens de 44 px com ícone 18 px; item ativo com
   fundo `--cor-primaria` e texto branco; pessoa e "Sair" num card no rodapé.
 - **Celular (< 900 px):** barra superior na cor do fundo (marca + sair) e
-  barra de abas inferior branca, solta 12 px das bordas, com até 4 atalhos + "Mais", 56 px de altura +
+  barra de abas inferior branca, colada nas bordas da tela (nada da página aparece
+  embaixo ou ao lado dela), com até 4 atalhos + "Mais", 56 px de altura +
   área segura do iPhone. O conteúdo reserva esse espaço no fim da página.
+
+### 5.14 Início no celular (< 600 px)
+- Ordem: saudação, saldo do contrato (ADMIN), "Precisa de você", vencimentos.
+- Os números do dia não aparecem: cada grupo já é uma linha com quantidade,
+  nome e valor (`GrupoRecolhivel`), que abre a lista ao tocar. Com até 3 itens no
+  total, a lista já vem aberta. No computador os grupos ficam sempre abertos.
+- O nome do contrato só aparece nas linhas quando há mais de um contrato ativo.
 
 ---
 
