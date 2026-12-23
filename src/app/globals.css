@@ -3591,11 +3591,27 @@ svg.seta {
 }
 
 @media (max-width: 599px) {
+  html {
+    scroll-padding-bottom: calc(var(--abas-altura) + var(--esp-4) + env(safe-area-inset-bottom));
+  }
+
+  .conteudo,
+  .abas-mais-painel {
+    overflow-wrap: anywhere;
+  }
+
+  .cabecalho-texto,
+  .contratos-grade,
+  .linha > span {
+    min-width: 0;
+  }
+
   .trilha {
     align-items: center;
   }
 
   .trilha a,
+  .vazio p a,
   a.pequeno,
   a.nome-anexo,
   a.linha-titulo,

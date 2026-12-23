@@ -337,4 +337,33 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.locator(".abas-mais > summary").click();
     await conferirCelular(page, "menu");
   });
+
+  await test.step("Nomes compridos, milhões e espaço reduzido pelo teclado", async () => {
+    await page.goto("/contratos/novo");
+    const nome = "Reforma-" + "A".repeat(72);
+    await page.getByLabel("Nome do contrato").fill(nome);
+    await page.getByLabel("Órgão / cliente").fill("Prefeitura");
+    await page.getByLabel("Limite do contrato (R$)").fill("987.654.321,00");
+    await page.getByLabel("Prazo (meses)").fill("20");
+    await page.getByRole("button", { name: "Criar contrato" }).click();
+    await expect(page.locator(".regua-saldo")).toContainText("987.654.321,00");
+    await conferirCelular(page, "contrato-longo");
+    await page.getByRole("link", { name: "Novo serviço" }).first().click();
+    await page.getByLabel("O que é o serviço").fill("Instalação-" + "B".repeat(70));
+    const local = page.getByLabel("Local", { exact: true });
+    await local.fill("Prédio central");
+    await page.setViewportSize({ width: 375, height: 340 });
+    await local.focus();
+    await local.scrollIntoViewIfNeeded();
+    await expect.poll(() => local.evaluate((campo) => {
+      const r = campo.getBoundingClientRect();
+      const barra = document.querySelector(".abas-movel")!.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= barra.top;
+    }), { timeout: 2000 }).toBe(true);
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.getByText("Serviço registrado.")).toBeVisible();
+    await conferirCelular(page, "servico-longo");
+    await page.goto("/");
+    await conferirCelular(page, "inicio-milhoes");
+  });
 });
