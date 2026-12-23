@@ -1,12 +1,13 @@
 // Onde os anexos ficam guardados. Hoje: pasta no servidor (UPLOAD_DIR).
 // Para hospedagem sem disco permanente, troque só este arquivo por um
 // armazenamento externo (ex.: S3/R2) mantendo as mesmas funções.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileTypeFromBuffer } from "file-type/core";
 import { TAMANHO_MAXIMO } from "@/dominio/arquivos";
 import { ErroRegra } from "./erros";
+import { verificarAnexo } from "./antivirus";
 
 export { TAMANHO_MAXIMO };
 
@@ -55,13 +56,49 @@ function documentoAntigo(dados: Buffer, mime: string) {
   return false;
 }
 
+// O identificador do formato por si só também reconhece arquivos truncados.
+function estruturaCompleta(dados: Buffer, ext: string) {
+  switch (ext) {
+    case "pdf": {
+      const fim = dados.subarray(-2048).toString("latin1");
+      return dados.subarray(0, 1024).includes("%PDF-") && /startxref\s+\d+\s+%%EOF/.test(fim);
+    }
+    case "jpg":
+      return dados.includes(Buffer.from([0xff, 0xda])) && dados.includes(Buffer.from([0xff, 0xd9]));
+    case "png":
+      return dados.toString("ascii", 12, 16) === "IHDR" && dados.includes("IDAT") && dados.includes("IEND");
+    case "webp":
+      return dados.length >= 20 && dados.readUInt32LE(4) + 8 === dados.length;
+    case "docx":
+    case "xlsx":
+      return dados.subarray(-65557).includes(Buffer.from([0x50, 0x4b, 5, 6]));
+    case "heic":
+      return dados.includes("meta") && (dados.includes("mdat") || dados.includes("idat"));
+    default:
+      return false;
+  }
+}
+
+const verificados = new WeakMap<Buffer, string>();
+
 export async function validarConteudo(conteudo: Buffer, mime: string) {
   validarArquivo(mime, conteudo.length);
   const tipo = await fileTypeFromBuffer(conteudo).catch(() => undefined);
   const heif = (m: string) => m === "image/heic" || m === "image/heif";
-  if (tipo?.ext === "cfb" && documentoAntigo(conteudo, mime)) return;
-  if (!tipo || (tipo.mime !== mime && !(heif(mime) && heif(tipo.mime)))) {
+  const compativel = tipo?.ext === "cfb"
+    ? documentoAntigo(conteudo, mime)
+    : tipo && (tipo.mime === mime || (heif(mime) && heif(tipo.mime))) && estruturaCompleta(conteudo, tipo.ext);
+  if (!compativel) {
     throw new ErroRegra("O conteúdo do arquivo não corresponde ao formato informado.");
+  }
+  const host = process.env.CLAMAV_HOST;
+  if (host) {
+    // A leitura do formulário e a gravação recebem o mesmo arquivo.
+    const resumo = createHash("sha256").update(conteudo).digest("hex");
+    if (verificados.get(conteudo) !== resumo) {
+      await verificarAnexo(conteudo, host);
+      verificados.set(conteudo, resumo);
+    }
   }
 }
 

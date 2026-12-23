@@ -18,6 +18,20 @@ mesmo pacote a cada push para garantir que ele funciona.
 - **Não use um servidor que já roda outro sistema nas portas 80/443** sem ajustar o
   proxy dos dois.
 
+### Conferência de arquivos com antivírus
+
+Para ativar o ClamAV interno, reserve memória adicional para o antivírus e
+inclua o segundo arquivo nas operações de publicação e atualização.
+
+```bash
+docker compose --env-file .env.producao -f compose.producao.yml -f compose.antivirus.yml up -d --build
+```
+
+O serviço atualiza suas próprias assinaturas. Enquanto estiver iniciando ou
+sem responder, o sistema recusa novos anexos. Não exponha a porta 3310 na
+internet. Sem o complemento, a aplicação verifica formato, estrutura e tamanho
+dos arquivos, sem executar o antivírus. Anexos antigos não são reprocessados.
+
 ## 2. Endereço (domínio)
 
 Crie um endereço apontando para o IP do servidor. Gratuito: **duckdns.org**

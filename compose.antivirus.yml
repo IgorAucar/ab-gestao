@@ -1,0 +1,16 @@
+# Complemento de compose.producao.yml. A porta do ClamAV fica só na rede interna.
+services:
+  app:
+    environment:
+      CLAMAV_HOST: antivirus
+    depends_on:
+      antivirus:
+        condition: service_started
+  antivirus:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - assinaturas:/var/lib/clamav
+
+volumes:
+  assinaturas:

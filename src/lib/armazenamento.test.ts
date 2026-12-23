@@ -18,6 +18,10 @@ afterAll(async () => {
 });
 
 describe("armazenamento de anexos", () => {
+  it("não salva documentos e imagens interrompidos depois do cabeçalho", async () => {
+    await expect(salvarArquivo(Buffer.from("%PDF-1.7\n incompleto"), "application/pdf")).rejects.toThrow(/conteúdo/i);
+    await expect(salvarArquivo(Buffer.from("ffd8ffe000104a4649460001", "hex"), "image/jpeg")).rejects.toThrow(/conteúdo/i);
+  });
   it("recusa texto apresentado como foto mesmo ao salvar diretamente", async () => {
     await expect(salvarArquivo(Buffer.from("texto comum"), "image/jpeg")).rejects.toThrow(/conteúdo/i);
   });
