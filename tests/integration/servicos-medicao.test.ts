@@ -335,5 +335,21 @@ describe.skipIf(!temBanco)("serviços e medição (integração)", () => {
       expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       expect((await obterContrato(neto, contratoId)).financeiro?.faturado).toBe(8001000);
     });
+
+    it("lista separa o faturado e o que está em montagem por contrato, sem expor valores", async () => {
+      const vazio = await criarContrato(neto, { nome: "Sem movimento", limiteCentavos: 12345, prazoMeses: 6 });
+      const s = await servicoAutorizado(32105, "Em montagem");
+      const m = await abrirMedicao(neto, contratoId, "2027-03");
+      await incluirNaMedicao(neto, m.id, s.id);
+      const lista = await listarContratos(neto);
+      expect(lista.find((c) => c.id === contratoId)?.financeiro).toEqual({
+        limite: 90000000, faturado: 8001000, emMedicao: 32105, saldo: 81999000,
+      });
+      expect(lista.find((c) => c.id === vazio.id)?.financeiro).toEqual({
+        limite: 12345, faturado: 0, emMedicao: 0, saldo: 12345,
+      });
+      for (const c of lista) expect(c).toEqual(await obterContrato(neto, c.id));
+      expect((await listarContratos(carol)).every((c) => c.financeiro === null)).toBe(true);
+    });
   });
 });
