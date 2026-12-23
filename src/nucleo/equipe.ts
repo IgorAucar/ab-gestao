@@ -142,8 +142,9 @@ export async function alterarPagamentoFixo(
     }
     const contas = await tx.despesa.findMany({ where: naoPagasDaqui });
     for (const c of contas) {
-      await tx.despesa.update({
-        where: { id: c.id },
+      // A conta pode ter sido paga ou ajustada enquanto o reajuste aguardava.
+      await tx.despesa.updateMany({
+        where: { id: c.id, ...naoPagasDaqui },
         data: { valor, favorecido: pessoa, descricao: descricao(pessoa, atual.regra, c.competencia!) },
       });
     }

@@ -178,7 +178,15 @@ export async function editarDespesa(ator: Ator, id: string, dados: DadosDespesa)
     throw new ErroRegra("Conta de pagamento da equipe precisa continuar na categoria Equipe.");
   }
 
-  return prisma.despesa.update({ where: { id }, data: { ...data, ...ligacao, ajustadoManualmente } });
+  const [editada] = await prisma.despesa.updateManyAndReturn({
+    where: { id, pagoEm: null },
+    data: { ...data, ...ligacao, ajustadoManualmente },
+  });
+  if (!editada) {
+    await carregar(id);
+    throw new ErroRegra("Conta já paga não pode ser alterada. Desfaça o pagamento antes.");
+  }
+  return editada;
 }
 
 export async function pagarDespesa(ator: Ator, id: string, dados: { pagoEm: string; valorPagoCentavos?: number }) {
