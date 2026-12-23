@@ -201,14 +201,15 @@ describe.skipIf(!temBanco)("serviços e medição (integração)", () => {
     });
 
     it("anexos: envia, baixa e só quem enviou ou o Neto apaga", async () => {
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
       const foto = await anexar(bruno, servicoId, "FOTO", {
-        nome: "C:\\fotos\\telhado.jpg",
-        mime: "image/jpeg",
-        conteudo: Buffer.from("jpeg-falso"),
+        nome: "C:\\fotos\\telhado.png",
+        mime: "image/png",
+        conteudo: png,
       });
-      expect(foto.nomeOriginal).toBe("telhado.jpg");
+      expect(foto.nomeOriginal).toBe("telhado.png");
       const arquivo = await obterArquivoDoAnexo(carol, foto.id);
-      expect(arquivo.conteudo.toString()).toBe("jpeg-falso");
+      expect(arquivo.conteudo).toEqual(png);
 
       await expect(removerAnexo(carol, foto.id)).rejects.toThrow(/Só quem enviou/);
       await expect(

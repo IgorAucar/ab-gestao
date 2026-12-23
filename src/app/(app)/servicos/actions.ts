@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { arquivos, dinheiro, executar, texto, type EstadoForm } from "@/lib/acoes";
-import { validarArquivo } from "@/lib/armazenamento";
 import { mensagemDeErro } from "@/lib/erros";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { anexar, removerAnexo } from "@/nucleo/anexos";
@@ -28,13 +27,6 @@ function atualizar(servicoId: string) {
   revalidatePath("/");
 }
 
-/** Lê e valida os arquivos ANTES da ação principal, para não salvar pela metade. */
-async function arquivosValidados(form: FormData, campo: string) {
-  const lista = await arquivos(form, campo);
-  for (const arq of lista) validarArquivo(arq.mime, arq.conteudo.length);
-  return lista;
-}
-
 function lerCusto(form: FormData): DadosCusto {
   return {
     tipo: texto(form, "tipo"),
@@ -50,13 +42,14 @@ export async function novoServico(_: EstadoForm, form: FormData): Promise<Estado
   let id: string;
   let fotosFalharam = 0;
   try {
+    const fotos = await arquivos(form, "fotos");
     const servico = await criarServico(ator, texto(form, "contratoId"), {
       titulo: texto(form, "titulo"),
       local: texto(form, "local"),
       descricao: texto(form, "descricao"),
     });
     id = servico.id;
-    for (const foto of await arquivos(form, "fotos")) {
+    for (const foto of fotos) {
       try {
         await anexar(ator, id, "FOTO", foto);
       } catch {
@@ -83,7 +76,7 @@ export async function orcar(_: EstadoForm, form: FormData): Promise<EstadoForm> 
   const ator = await exigirUsuario();
   const id = texto(form, "servicoId");
   return executar(async () => {
-    const anexos = await arquivosValidados(form, "calculo");
+    const anexos = await arquivos(form, "calculo");
     await registrarOrcamento(ator, id, dinheiro(form, "valor", "o valor do orçamento"));
     for (const arq of anexos) await anexar(ator, id, "CALCULO", arq);
     atualizar(id);
@@ -115,7 +108,7 @@ export async function autorizar(_: EstadoForm, form: FormData): Promise<EstadoFo
   const ator = await exigirUsuario();
   const id = texto(form, "servicoId");
   return executar(async () => {
-    const anexos = await arquivosValidados(form, "documento");
+    const anexos = await arquivos(form, "documento");
     await registrarAutorizacao(ator, id, { data: texto(form, "data"), referencia: texto(form, "referencia") });
     for (const arq of anexos) await anexar(ator, id, "AUTORIZACAO", arq);
     atualizar(id);
@@ -137,7 +130,7 @@ export async function novoCusto(_: EstadoForm, form: FormData): Promise<EstadoFo
   const ator = await exigirUsuario();
   const id = texto(form, "servicoId");
   return executar(async () => {
-    const anexos = await arquivosValidados(form, "cotacao");
+    const anexos = await arquivos(form, "cotacao");
     await adicionarCusto(ator, id, lerCusto(form));
     for (const arq of anexos) await anexar(ator, id, "COTACAO", arq);
     atualizar(id);
@@ -175,7 +168,7 @@ export async function enviarAnexos(_: EstadoForm, form: FormData): Promise<Estad
   const id = texto(form, "servicoId");
   return executar(async () => {
     // confere todos antes de guardar: ou vão todos, ou nenhum
-    const lista = await arquivosValidados(form, "arquivos");
+    const lista = await arquivos(form, "arquivos");
     if (lista.length === 0) return "Escolha pelo menos um arquivo.";
     for (const arq of lista) await anexar(ator, id, texto(form, "tipo"), arq);
     atualizar(id);

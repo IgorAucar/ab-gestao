@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { arquivos } from "./acoes";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { apagarArquivo, lerArquivo, salvarArquivo, TAMANHO_MAXIMO, validarArquivo } from "./armazenamento";
 
 let pasta: string;
@@ -25,13 +26,23 @@ describe("armazenamento de anexos", () => {
     const form = new FormData();
     const foto = new File([new Uint8Array(12 * 1024 * 1024)], "foto.png", { type: "image/png" });
     for (const campo of ["fotos", "fotos", "documento", "documento"]) form.append(campo, foto);
+    const leitura = vi.spyOn(foto, "arrayBuffer");
     await expect(arquivos(form, "fotos").then((lista) => lista.length)).rejects.toThrow(/45 MB/);
+    expect(leitura).not.toHaveBeenCalled();
+  });
+
+  it("recusa o conteúdo incompatível antes de executar a ação principal", async () => {
+    const form = new FormData();
+    form.append("boleto", new File(["texto"], "boleto.pdf", { type: "application/pdf" }));
+    await expect(arquivos(form, "boleto")).rejects.toThrow(/conteúdo/i);
   });
 
   it("salva, lê e apaga um arquivo", async () => {
-    const chave = await salvarArquivo(Buffer.from("conteudo"), "application/pdf");
+    const pdf = Buffer.from(await (await PDFDocument.create()).save());
+    const chave = await salvarArquivo(pdf, "application/pdf");
     expect(chave).toMatch(/^\d{4}\/\d{2}\/[0-9a-f-]{36}\.pdf$/);
-    expect((await lerArquivo(chave)).toString()).toBe("conteudo");
+    expect(await lerArquivo(chave)).toEqual(pdf);
+    await expect(salvarArquivo(pdf, "image/png")).rejects.toThrow(/conteúdo/i);
     await apagarArquivo(chave);
     await expect(lerArquivo(chave)).rejects.toThrow();
   });

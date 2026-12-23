@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileTypeFromBuffer } from "file-type/core";
 import { TAMANHO_MAXIMO } from "@/dominio/arquivos";
 import { ErroRegra } from "./erros";
 
@@ -34,15 +35,38 @@ function caminhoDaChave(chave: string): string {
 }
 
 export function validarArquivo(mime: string, tamanho: number): void {
-  if (!EXTENSOES[mime]) {
+  if (!Object.hasOwn(EXTENSOES, mime)) {
     throw new ErroRegra("Tipo de arquivo não aceito. Envie foto (JPG, PNG, WEBP, HEIC), PDF, Word ou Excel.");
   }
   if (tamanho <= 0) throw new ErroRegra("O arquivo está vazio.");
   if (tamanho > TAMANHO_MAXIMO) throw new ErroRegra("O arquivo passa de 15 MB.");
 }
 
-export async function salvarArquivo(conteudo: Buffer, mime: string): Promise<string> {
+// Word e Excel antigos usam o mesmo contêiner. Os nomes das entradas do
+// diretório são UTF-16, em registros de 128 bytes do tipo 2 (dados).
+function documentoAntigo(dados: Buffer, mime: string) {
+  if (mime !== "application/msword" && mime !== "application/vnd.ms-excel") return false;
+  const nomes = mime === "application/msword" ? ["WordDocument"] : ["Workbook", "Book"];
+  for (let i = 512; i + 128 <= dados.length; i += 128) {
+    if (dados[i + 66] !== 2) continue;
+    const tamanho = dados.readUInt16LE(i + 64);
+    if (tamanho >= 4 && tamanho <= 64 && nomes.includes(dados.toString("utf16le", i, i + tamanho - 2))) return true;
+  }
+  return false;
+}
+
+export async function validarConteudo(conteudo: Buffer, mime: string) {
   validarArquivo(mime, conteudo.length);
+  const tipo = await fileTypeFromBuffer(conteudo).catch(() => undefined);
+  const heif = (m: string) => m === "image/heic" || m === "image/heif";
+  if (tipo?.ext === "cfb" && documentoAntigo(conteudo, mime)) return;
+  if (!tipo || (tipo.mime !== mime && !(heif(mime) && heif(tipo.mime)))) {
+    throw new ErroRegra("O conteúdo do arquivo não corresponde ao formato informado.");
+  }
+}
+
+export async function salvarArquivo(conteudo: Buffer, mime: string): Promise<string> {
+  await validarConteudo(conteudo, mime);
   const agora = new Date();
   const chave = `${agora.getFullYear()}/${String(agora.getMonth() + 1).padStart(2, "0")}/${randomUUID()}${EXTENSOES[mime]}`;
   const destino = caminhoDaChave(chave);

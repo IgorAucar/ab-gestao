@@ -1,5 +1,7 @@
 // Padrão das server actions de formulário: devolvem { erro } ou { ok }.
 import { paraCentavos } from "./dinheiro";
+import { TOTAL_POR_ENVIO } from "@/dominio/arquivos";
+import { validarArquivo, validarConteudo } from "./armazenamento";
 import { ErroRegra, mensagemDeErro } from "./erros";
 
 export type EstadoForm = { erro?: string; ok?: string } | null;
@@ -38,8 +40,19 @@ export function inteiro(form: FormData, campo: string, oQue: string): number {
 
 /** Arquivos enviados num campo (ignora campos vazios). */
 export async function arquivos(form: FormData, campo: string) {
+  let total = 0;
+  for (const item of form.values()) {
+    if (typeof item === "string" || !item.size) continue;
+    total += item.size;
+    if (total > TOTAL_POR_ENVIO) throw new ErroRegra("Cada envio aceita até 45 MB no total.");
+    validarArquivo(item.type, item.size);
+  }
   const lista = form.getAll(campo).filter((f): f is File => f instanceof File && f.size > 0);
-  return Promise.all(
-    lista.map(async (f) => ({ nome: f.name, mime: f.type, conteudo: Buffer.from(await f.arrayBuffer()) })),
-  );
+  const recebidos = [];
+  for (const f of lista) {
+    const conteudo = Buffer.from(await f.arrayBuffer());
+    await validarConteudo(conteudo, f.type);
+    recebidos.push({ nome: f.name, mime: f.type, conteudo });
+  }
+  return recebidos;
 }

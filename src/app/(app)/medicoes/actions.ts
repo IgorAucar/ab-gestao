@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { nomeReferencia } from "@/dominio/medicao";
 import { arquivos, dinheiro, executar, texto, type EstadoForm } from "@/lib/acoes";
-import { validarArquivo } from "@/lib/armazenamento";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { mensagemDeErro } from "@/lib/erros";
 import { exigirUsuario } from "@/lib/sessao-next";
@@ -90,7 +89,6 @@ export async function guardarNota(_: EstadoForm, form: FormData): Promise<Estado
   return executar(async () => {
     const medicaoId = texto(form, "medicaoId");
     const notas = await arquivos(form, "arquivo");
-    for (const n of notas) validarArquivo(n.mime, n.conteudo.length);
     await registrarNota(ator, medicaoId, { numero: texto(form, "numero"), data: texto(form, "data") });
     for (const n of notas) await anexarFinanceiro(ator, { medicaoId }, "NOTA_FISCAL", n);
     atualizar(medicaoId, texto(form, "contratoId"));
