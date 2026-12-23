@@ -2900,48 +2900,199 @@ svg.seta {
   color: var(--cor-texto-secundario-fundo);
 }
 
-.lista-anexos {
+/* fotos e documentos do serviço: um bloco por assunto */
+.assuntos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: var(--esp-3);
+  margin-top: var(--esp-3);
+  gap: var(--esp-6);
+}
+
+.assunto {
+  min-width: 0;
+}
+
+.assunto + .assunto {
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.assunto h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--tipo-subtitulo);
+  font-weight: 600;
+}
+
+.assunto-total {
+  min-width: 24px;
+  padding: 2px var(--esp-2);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-neutro-fundo);
+  color: var(--cor-texto-secundario-fundo);
+  font-size: var(--tipo-legenda);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.envio + .envio {
+  margin-top: var(--esp-5);
+}
+
+.envio-autoria {
+  margin: var(--esp-1) 0 var(--esp-3);
+  font-size: var(--tipo-tabela);
+  color: var(--cor-texto-secundario-fundo);
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: var(--esp-2);
   list-style: none;
-  margin: var(--esp-3) 0 0;
+  margin: 0;
   padding: 0;
 }
 
-.lista-anexos li {
-  display: grid;
-  gap: var(--esp-1);
-  align-content: start;
-  font-size: var(--tipo-tabela);
-}
-
-.lista-anexos li > a:first-child {
+.fotos a {
   display: block;
+  border-radius: var(--raio-controle);
 }
 
-.miniatura,
-.icone-arquivo {
-  display: grid;
-  place-items: center;
+.miniatura {
+  display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--raio-controle);
   background: var(--cor-neutro-fundo);
   border: 1px solid var(--cor-borda);
 }
 
-.icone-arquivo {
-  color: var(--cor-texto-secundario-fundo);
-  font-weight: 700;
-  font-size: var(--tipo-tabela);
-  text-decoration: none;
+.documentos {
+  display: grid;
+  gap: var(--esp-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.lista-anexos .nome-anexo {
+.fotos ~ .documentos {
+  margin-top: var(--esp-3);
+}
+
+.documentos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+}
+
+.documento {
+  flex: 1 1 11rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--controle-altura);
+  text-decoration: none;
+  font-size: var(--tipo-tabela);
+}
+
+.documento > span:last-child {
+  display: grid;
+}
+
+.documento-tipo {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--raio-controle);
+  background: var(--cor-neutro-fundo);
+  color: var(--cor-texto-secundario-fundo);
+  font-size: var(--tipo-legenda);
+  font-weight: 700;
+}
+
+.nome-anexo {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* foto aberta por cima da tela */
+.visor {
+  width: min(60rem, calc(100vw - 2 * var(--esp-3)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--esp-3));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--raio-card);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+.visor::backdrop {
+  background: rgb(15 23 42 / 0.72);
+}
+
+.visor-corpo {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+}
+
+.visor-topo,
+.visor-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+}
+
+.visor-topo {
+  flex-wrap: nowrap;
+}
+
+.visor-topo p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+}
+
+.visor-topo p span {
+  font-size: var(--tipo-tabela);
+  color: var(--cor-texto-secundario-fundo);
+}
+
+.visor-topo .botao-icone {
+  flex: none;
+}
+
+.visor-foto {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 14rem);
+  min-height: 8rem;
+  object-fit: contain;
+  border-radius: var(--raio-controle);
+  background: var(--cor-neutro-fundo);
+}
+
+.visor-passar {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-size: var(--tipo-tabela);
+  font-variant-numeric: tabular-nums;
+}
+
+.visor-passar .botao-icone:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .historico {

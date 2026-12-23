@@ -117,13 +117,37 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator(".lista-custos")).toContainText("Telhas fibrocimento");
     await expect(page.locator(".lista-custos")).toContainText("Falta aprovação");
 
-    // A foto está nos anexos e abre para quem está logado.
-    await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText([/local\.png|telhado\.png/, /local\.png|telhado\.png/]);
-    const link = page.locator(".lista-anexos a", { hasText: "local.png" });
+    // As fotos ficam no assunto certo, com quem enviou, e abrem para quem está logado.
+    const doLocal = page.locator(".assunto", { has: page.getByRole("heading", { name: "Fotos do local" }) });
+    await expect(doLocal.locator(".envio-autoria")).toHaveText(/^Bruno, hoje às \d{2}:\d{2}$/);
+    await expect(doLocal.locator(".fotos a")).toHaveCount(2);
+    const link = doLocal.getByRole("link", { name: /local\.png/ });
     await expect(link).toBeVisible();
     const resposta = await page.request.get((await link.getAttribute("href"))!);
     expect(resposta.status()).toBe(200);
     expect(resposta.headers()["content-type"]).toBe("image/png");
+
+    // Tocar abre a foto na própria tela, passa para a outra e apaga só depois de confirmar.
+    await doLocal.locator(".fotos a").first().click();
+    const visor = page.locator("dialog.visor[open]");
+    await expect(visor).toContainText("1 de 2");
+    await conferirCelular(page, "foto-aberta");
+    await visor.getByRole("button", { name: "Próxima foto" }).click();
+    await expect(visor).toContainText("2 de 2");
+    page.once("dialog", (d) => d.accept());
+    await visor.getByRole("button", { name: "Apagar foto" }).click();
+    await expect(visor).toHaveCount(0);
+    await expect(doLocal.locator(".fotos a")).toHaveCount(1);
+
+    // O que é enviado como cotação aparece em outro assunto.
+    const envio = page.locator("details", { has: page.locator("summary", { hasText: "Enviar fotos ou documentos" }) });
+    await envio.locator("summary").click();
+    await envio.locator("select[name=tipo]").selectOption("COTACAO");
+    await envio.locator("input[type=file]").setInputFiles({ name: "loja-a.png", mimeType: "image/png", buffer: FOTO });
+    await envio.getByRole("button", { name: "Enviar arquivos" }).click();
+    const cotacoes = page.locator(".assunto", { has: page.getByRole("heading", { name: "Cotações e propostas" }) });
+    await expect(cotacoes.locator(".fotos a")).toHaveCount(1);
+    await expect(doLocal.locator(".fotos a")).toHaveCount(1);
 
     await expect(page.getByText("Lucro")).toHaveCount(0);
     await sair(page);
@@ -386,7 +410,8 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("button", { name: "Registrar serviço" }).click();
     await expect(page.getByText("Serviço registrado.")).toBeVisible();
     await expect(page.locator(".avisos-topo .aviso-erro")).toContainText("ruim.jpg");
-    await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText(["boa.png"]);
+    await expect(page.locator(".fotos a")).toHaveCount(1);
+    await expect(page.locator(".fotos a")).toHaveAccessibleName(/boa\.png/);
     await conferirCelular(page, "servico-foto-recusada");
   });
 });

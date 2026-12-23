@@ -246,6 +246,10 @@ Card não muda de sombra no hover. Cards clicáveis mudam só a cor da borda
 - **Fotos e arquivos** (`<CampoArquivos>`): usar sempre esta peça, nunca
   `<input type="file">` direto. Aceita vários, soma a cada escolha, mostra
   miniatura, nome e tamanho, e deixa tirar um por um antes de enviar.
+- **Fotos já enviadas** (`AnexosServico`): um bloco por assunto (local, cotações,
+  cálculo, autorização, outros), com quem enviou e quando. Miniaturas quadradas
+  lado a lado, sem nome de arquivo; tocar abre a foto grande, e "Apagar" fica só
+  ali. PDF, Word, Excel e HEIC aparecem em linha, com nome e tamanho.
 
 ### 5.5 Abas do contrato e filtros
 - **Abas** (Serviços / Contas / Painel): grupo branco em pílula; item ativo
