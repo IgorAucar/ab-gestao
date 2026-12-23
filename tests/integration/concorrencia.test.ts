@@ -4,10 +4,10 @@ import type { Ator } from "@/dominio/permissoes";
 import { hojeManaus } from "@/lib/datas";
 import { prisma } from "@/lib/prisma";
 import { criarContrato, editarContrato, obterContrato } from "@/nucleo/contratos";
-import { criarDespesa, editarDespesa, excluirDespesa } from "@/nucleo/despesas";
+import { criarDespesa, editarDespesa, excluirDespesa, gerarContaDoCusto } from "@/nucleo/despesas";
 import { alterarPagamentoFixo, criarPagamentoFixo } from "@/nucleo/equipe";
 import { abrirMedicao, fecharMedicao, incluirNaMedicao } from "@/nucleo/medicoes";
-import { aprovarServico, criarServico, registrarAutorizacao, registrarOrcamento } from "@/nucleo/servicos";
+import { adicionarCusto, alterarCusto, aprovarServico, criarServico, obterServico, registrarAutorizacao, registrarOrcamento, removerCusto } from "@/nucleo/servicos";
 import { criarUsuarioTeste, limparTudo, temBanco } from "./apoio";
 
 // Só libera a gravação quando a outra operação realmente chegou à trava no PostgreSQL.
@@ -106,6 +106,46 @@ describe.skipIf(!temBanco)("operações financeiras simultâneas", () => {
     });
     await expect(edicao).rejects.toThrow(/já paga/);
     expect((await prisma.despesa.findUniqueOrThrow({ where: { id: d.id } })).valor.toNumber()).toBe(100);
+  });
+
+  // Segura o serviço até as duas operações chegarem à trava, na ordem pedida.
+  async function disputar(servicoId: string, primeira: () => Promise<unknown>, segunda: () => Promise<unknown>) {
+    let p!: Promise<unknown[]>;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM servicos WHERE id = ${servicoId} FOR UPDATE`;
+      const a = primeira().catch((e) => e);
+      await aguardarBloqueio();
+      const b = segunda().catch((e) => e);
+      await aguardarBloqueio(2);
+      p = Promise.all([a, b]);
+    });
+    return p;
+  }
+
+  it("gerar a conta e mudar o custo ao mesmo tempo não conta o custo em dobro", async () => {
+    const c = await criarContrato(admin, { nome: "Custo", limiteCentavos: 90000, prazoMeses: 20 });
+    const tinta = (valorCentavos: number) => ({ tipo: "MATERIAL", descricao: "Tinta", valorCentavos });
+    const preparado = async () => {
+      const s = await criarServico(admin, c.id, { titulo: "Pintura", local: "Sede" });
+      return { s, custo: await adicionarCusto(admin, s.id, tinta(10000)) };
+    };
+    const totais = async (id: string) => (await obterServico(admin, id)).totais;
+
+    const x = await preparado();
+    const [, recusa] = await disputar(x.s.id, () => alterarCusto(admin, x.custo.id, tinta(12000)), () => gerarContaDoCusto(admin, x.custo.id));
+    expect(recusa).toMatchObject({ name: "ErroRegra" });
+    expect(await totais(x.s.id)).toMatchObject({ custoReal: 0, custoEstimado: 12000 });
+
+    const y = await preparado();
+    await disputar(y.s.id, () => gerarContaDoCusto(admin, y.custo.id), () => alterarCusto(admin, y.custo.id, tinta(12000)));
+    expect(await totais(y.s.id)).toMatchObject({ custoReal: 12000, custoEstimado: 0 });
+
+    const z = await preparado();
+    const conta = { categoria: "BOLETO", descricao: "Loja", valorCentavos: 10000, vencimento: hoje };
+    const d = await criarDespesa(admin, c.id, conta);
+    await disputar(z.s.id, () => removerCusto(admin, z.custo.id),
+      () => editarDespesa(admin, d.id, { ...conta, servicoId: z.s.id, itemCustoId: z.custo.id }));
+    expect(await totais(z.s.id)).toMatchObject({ custoReal: 0, custoEstimado: 0 });
   });
 
   it("preserva a conta quando o pagamento termina durante a exclusão", async () => {

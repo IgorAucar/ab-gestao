@@ -53,7 +53,7 @@ export async function registrarHistorico(
 }
 
 /** Trava a linha do serviço até o fim da transação e devolve o registro. */
-async function travarServico(tx: Tx, id: string) {
+export async function travarServico(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "servicos" WHERE id = ${id} FOR UPDATE`;
   const servico = await tx.servico.findUnique({ where: { id } });
   if (!servico) throw new ErroNaoEncontrado("Serviço");

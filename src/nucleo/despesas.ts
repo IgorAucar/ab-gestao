@@ -14,6 +14,7 @@ import { hojeManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { datasDaConta } from "./dados-conta";
+import { travarServico } from "./servicos";
 
 export type DadosDespesa = {
   categoria: string;
@@ -100,55 +101,61 @@ function validar(dados: DadosDespesa) {
   };
 }
 
-/** Confere se o serviço (e o custo) são deste contrato e se o custo está livre. */
-async function validarLigacao(contratoId: string, servicoId?: string, itemCustoId?: string, ignorarDespesaId?: string) {
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Confere se o serviço (e o custo) são deste contrato e se o custo está livre.
+ * Trava o serviço, como as mudanças de custo: sem isso, a conta podia nascer com
+ * o valor antigo enquanto o custo novo também entrava na soma.
+ */
+async function validarLigacao(tx: Tx, contratoId: string, servicoId?: string, itemCustoId?: string, ignorarDespesaId?: string) {
   if (!servicoId) {
     if (itemCustoId) throw new ErroRegra("Escolha o serviço do custo.");
     return { servicoId: null, itemCustoId: null };
   }
-  const servico = await prisma.servico.findUnique({ where: { id: servicoId }, select: { contratoId: true } });
-  if (!servico || servico.contratoId !== contratoId) throw new ErroRegra("Serviço não encontrado neste contrato.");
+  const servico = await travarServico(tx, servicoId);
+  if (servico.contratoId !== contratoId) throw new ErroRegra("Serviço não encontrado neste contrato.");
   if (!itemCustoId) return { servicoId, itemCustoId: null };
 
-  const item = await prisma.itemCusto.findUnique({ where: { id: itemCustoId }, include: { despesa: true } });
+  const item = await tx.itemCusto.findUnique({ where: { id: itemCustoId }, include: { despesa: true } });
   if (!item || item.servicoId !== servicoId || !item.ativo) throw new ErroRegra("Custo não encontrado neste serviço.");
   if (!item.aprovado) throw new ErroRegra("Esse custo ainda não foi aprovado.");
   if (item.despesa && item.despesa.id !== ignorarDespesaId) throw new ErroRegra("Esse custo já tem uma conta a pagar.");
   return { servicoId, itemCustoId };
 }
 
+async function gravarDespesa(tx: Tx, ator: Ator, contratoId: string, dados: DadosDespesa) {
+  const data = validar(dados);
+  const contrato = await tx.contrato.findUnique({ where: { id: contratoId }, select: { id: true } });
+  if (!contrato) throw new ErroNaoEncontrado("Contrato");
+  const ligacao = await validarLigacao(tx, contratoId, dados.servicoId, dados.itemCustoId);
+  return tx.despesa.create({ data: { ...data, ...ligacao, contratoId, criadoPorId: ator.id } });
+}
+
 export async function criarDespesa(ator: Ator, contratoId: string, dados: DadosDespesa) {
   exigir(ator, "financeiro.gerenciar");
-  const data = validar(dados);
-  const contrato = await prisma.contrato.findUnique({ where: { id: contratoId }, select: { id: true } });
-  if (!contrato) throw new ErroNaoEncontrado("Contrato");
-  const ligacao = await validarLigacao(contratoId, dados.servicoId, dados.itemCustoId);
-  try {
-    return await prisma.despesa.create({ data: { ...data, ...ligacao, contratoId, criadoPorId: ator.id } });
-  } catch (erro) {
-    if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2002") {
-      throw new ErroRegra("Esse custo já tem uma conta a pagar.");
-    }
-    throw erro;
-  }
+  return prisma.$transaction((tx) => gravarDespesa(tx, ator, contratoId, dados));
 }
 
 /** Atalho da ficha do serviço: transforma um custo aprovado em conta a pagar. */
 export async function gerarContaDoCusto(ator: Ator, itemCustoId: string, vencimento?: string) {
   exigir(ator, "financeiro.gerenciar");
-  const item = await prisma.itemCusto.findUnique({
-    where: { id: itemCustoId },
-    include: { servico: { select: { id: true, numero: true, contratoId: true } } },
-  });
-  if (!item || !item.ativo) throw new ErroNaoEncontrado("Custo");
-  return criarDespesa(ator, item.servico.contratoId, {
-    categoria: categoriaDoCusto(item.tipo),
-    descricao: `${item.descricao} (serviço nº ${item.servico.numero})`,
-    favorecido: item.fornecedor ?? undefined,
-    valorCentavos: decimalParaCentavos(item.valor),
-    vencimento: vencimento || somarDias(hojeManaus(), 7),
-    servicoId: item.servico.id,
-    itemCustoId: item.id,
+  return prisma.$transaction(async (tx) => {
+    const achado = await tx.itemCusto.findUnique({ where: { id: itemCustoId }, select: { servicoId: true } });
+    if (!achado) throw new ErroNaoEncontrado("Custo");
+    const servico = await travarServico(tx, achado.servicoId);
+    // Lê o custo depois da trava, para a conta nascer com o valor atual.
+    const item = await tx.itemCusto.findUnique({ where: { id: itemCustoId } });
+    if (!item || !item.ativo) throw new ErroRegra("Este custo foi alterado ou retirado agora há pouco. Recarregue a página.");
+    return gravarDespesa(tx, ator, servico.contratoId, {
+      categoria: categoriaDoCusto(item.tipo),
+      descricao: `${item.descricao} (serviço nº ${servico.numero})`,
+      favorecido: item.fornecedor ?? undefined,
+      valorCentavos: decimalParaCentavos(item.valor),
+      vencimento: vencimento || somarDias(hojeManaus(), 7),
+      servicoId: servico.id,
+      itemCustoId: item.id,
+    });
   });
 }
 
@@ -163,7 +170,6 @@ export async function editarDespesa(ator: Ator, id: string, dados: DadosDespesa)
   const atual = await carregar(id);
   if (atual.pagoEm) throw new ErroRegra("Conta já paga não pode ser alterada. Desfaça o pagamento antes.");
   const data = validar(dados);
-  const ligacao = await validarLigacao(atual.contratoId, dados.servicoId, dados.itemCustoId, id);
 
   // Conta do pagamento fixo mudada à mão: este mês deixa de seguir o valor fixo.
   const mudouValorOuData =
@@ -174,9 +180,12 @@ export async function editarDespesa(ator: Ator, id: string, dados: DadosDespesa)
     throw new ErroRegra("Conta de pagamento da equipe precisa continuar na categoria Equipe.");
   }
 
-  const [editada] = await prisma.despesa.updateManyAndReturn({
-    where: { id, pagoEm: null },
-    data: { ...data, ...ligacao, ajustadoManualmente },
+  const [editada] = await prisma.$transaction(async (tx) => {
+    const ligacao = await validarLigacao(tx, atual.contratoId, dados.servicoId, dados.itemCustoId, id);
+    return tx.despesa.updateManyAndReturn({
+      where: { id, pagoEm: null },
+      data: { ...data, ...ligacao, ajustadoManualmente },
+    });
   });
   if (!editada) {
     await carregar(id);
