@@ -340,7 +340,7 @@ enum StatusAviso {
   ERRO
 }
 
-/// Cada aviso de vencimento mandado no WhatsApp (um por conta, pessoa e tipo).
+/// Cada vencimento tem seus próprios avisos, mesmo após reagendamento.
 model AvisoWhatsapp {
   id         String      @id @default(cuid())
   despesaId  String
@@ -348,6 +348,7 @@ model AvisoWhatsapp {
   usuarioId  String
   usuario    Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   tipo       TipoAviso
+  vencimento DateTime    @db.Date
   status     StatusAviso
   telefone   String
   tentativas Int         @default(1)
@@ -356,7 +357,7 @@ model AvisoWhatsapp {
   criadoEm   DateTime    @default(now())
   alteradoEm DateTime    @updatedAt
 
-  @@unique([despesaId, usuarioId, tipo])
+  @@unique([despesaId, usuarioId, tipo, vencimento])
   @@index([criadoEm])
   @@map("avisos_whatsapp")
 }

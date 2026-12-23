@@ -1,5 +1,5 @@
 // Rotina dos avisos no WhatsApp: roda várias vezes por dia e nunca repete
-// um aviso (um por conta, pessoa e tipo). Conta paga sai da lista sozinha.
+// um aviso (um por conta, pessoa, tipo e vencimento). Conta paga sai da lista sozinha.
 // Envio com erro é tentado de novo nas próximas rodadas, até 3 vezes.
 import { Prisma, type StatusAviso, type TipoAviso } from "@prisma/client";
 import { somarDias } from "@/dominio/calendario";
@@ -29,34 +29,36 @@ export async function destinatariosWhatsapp() {
 }
 
 /** Reserva o aviso antes de enviar (a chave única impede envio duplicado). */
-async function reservar(despesaId: string, usuarioId: string, tipo: TipoAviso, telefone: string): Promise<string | null> {
+async function reservar(despesaId: string, usuarioId: string, tipo: TipoAviso, telefone: string, vencimento: Date) {
+  const chave = { despesaId, usuarioId, tipo, vencimento };
   try {
     const novo = await prisma.avisoWhatsapp.create({
-      data: { despesaId, usuarioId, tipo, telefone, status: "ENVIANDO" },
+      data: { ...chave, telefone, status: "ENVIANDO" },
     });
-    return novo.id;
+    return { id: novo.id, tentativas: novo.tentativas };
   } catch (erro) {
     if (!(erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2002")) throw erro;
   }
   // Já existe: só tenta de novo se deu erro e ainda há tentativas.
   const existente = await prisma.avisoWhatsapp.findUnique({
-    where: { despesaId_usuarioId_tipo: { despesaId, usuarioId, tipo } },
+    where: { despesaId_usuarioId_tipo_vencimento: chave },
   });
   if (!existente || existente.status !== "ERRO" || existente.tentativas >= MAX_TENTATIVAS) return null;
   const r = await prisma.avisoWhatsapp.updateMany({
     where: { id: existente.id, status: "ERRO", tentativas: existente.tentativas },
-    data: { status: "ENVIANDO", tentativas: { increment: 1 }, telefone },
+    data: { status: "ENVIANDO", tentativas: { increment: 1 }, telefone, erro: null },
   });
-  return r.count === 1 ? existente.id : null;
+  return r.count === 1 ? { id: existente.id, tentativas: existente.tentativas + 1 } : null;
 }
 
-async function registrarResultado(id: string, r: ResultadoEnvio) {
+async function registrarResultado(reserva: { id: string; tentativas: number }, r: ResultadoEnvio) {
   const status: StatusAviso = r.ok ? (r.simulado ? "SIMULADO" : "ENVIADO") : "ERRO";
-  await prisma.avisoWhatsapp.update({
-    where: { id },
+  // Uma resposta atrasada não pode sobrescrever o resultado da tentativa seguinte.
+  const salvo = await prisma.avisoWhatsapp.updateMany({
+    where: { ...reserva, status: "ENVIANDO" },
     data: { status, mensagemId: r.ok ? r.mensagemId : null, erro: r.ok ? null : r.erro },
   });
-  return status;
+  return salvo.count ? status : null;
 }
 
 export async function executarAvisosWhatsapp(
@@ -66,6 +68,12 @@ export async function executarAvisosWhatsapp(
   const canal = opcoes.canal ?? canalPadrao();
   const resumo: ResumoRodada = { enviados: 0, simulados: 0, erros: 0, destinatarios: 0 };
 
+  // O envio normal tem limite de 15 segundos. Uma reserva parada por cinco
+  // minutos volta à fila de erros e segue o mesmo limite de três tentativas.
+  await prisma.avisoWhatsapp.updateMany({
+    where: { status: "ENVIANDO", alteradoEm: { lt: new Date(Date.now() - 5 * 60_000) } },
+    data: { status: "ERRO", erro: "Envio interrompido sem confirmação." },
+  });
   const destinatarios = await destinatariosWhatsapp();
   resumo.destinatarios = destinatarios.length;
   if (destinatarios.length === 0) return resumo;
@@ -95,9 +103,10 @@ export async function executarAvisosWhatsapp(
     });
 
     for (const d of destinatarios) {
-      const id = await reservar(conta.id, d.id, tipo, d.whatsapp!);
-      if (!id) continue;
-      const status = await registrarResultado(id, await canal.enviar({ para: d.whatsapp!, parametros }));
+      const reserva = await reservar(conta.id, d.id, tipo, d.whatsapp!, conta.vencimento);
+      if (!reserva) continue;
+      const status = await registrarResultado(reserva, await canal.enviar({ para: d.whatsapp!, parametros }));
+      if (!status) continue;
       if (status === "ENVIADO") resumo.enviados += 1;
       else if (status === "SIMULADO") resumo.simulados += 1;
       else resumo.erros += 1;
@@ -134,7 +143,7 @@ export async function listarAvisos(ator: Ator, limite = 50) {
   const avisos = await prisma.avisoWhatsapp.findMany({
     include: {
       usuario: { select: { nome: true } },
-      despesa: { select: { descricao: true, vencimento: true, valor: true, contrato: { select: { nome: true } } } },
+      despesa: { select: { descricao: true, valor: true, contrato: { select: { nome: true } } } },
     },
     orderBy: { alteradoEm: "desc" },
     take: limite,
@@ -149,7 +158,7 @@ export async function listarAvisos(ator: Ator, limite = 50) {
     conta: a.despesa.descricao,
     contrato: a.despesa.contrato.nome,
     valor: decimalParaCentavos(a.despesa.valor),
-    vencimento: dataDoBanco(a.despesa.vencimento)!,
+    vencimento: dataDoBanco(a.vencimento)!,
     quando: a.alteradoEm,
   }));
 }
