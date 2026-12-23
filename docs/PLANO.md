@@ -42,8 +42,10 @@ Cobre os passos 1 a 5 do caminho do serviço da proposta.
 Regras de visibilidade: preço final, lucro, saldo, medições → só ADMIN.
 Bruno e Carol veem orçamento e custos. RH ainda não acessa serviços.
 
-Login com bloqueio de 15 minutos após 5 falhas por conta ou, na publicação
-com Caddy, 30 por origem. A contagem usa uma janela de 15 minutos.
+Login com limite de erros em uma janela de 15 minutos: 5 na mesma conta a partir
+do mesmo lugar, 30 do mesmo lugar em qualquer conta e 50 na conta somando todos os
+lugares. Assim, quem erra de fora não tranca o dono da conta. O lugar só é
+conhecido na publicação com Caddy; sem ele, vale o limite de 5 por conta.
 Fica para depois o armazenamento externo de anexos se a hospedagem não tiver disco permanente.
 
 ## Etapa 2 — Financeiro ✅ (branch `etapa-2`)
