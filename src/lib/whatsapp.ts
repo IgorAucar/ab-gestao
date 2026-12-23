@@ -6,7 +6,7 @@ export type Envio = { para: string; parametros: string[] };
 
 export type ResultadoEnvio =
   | { ok: true; simulado: boolean; mensagemId: string | null }
-  | { ok: false; erro: string };
+  | { ok: false; erro: string; semConfirmacao?: boolean; naoSaiu?: boolean };
 
 export interface CanalWhatsapp {
   readonly simulado: boolean;
@@ -36,6 +36,18 @@ export function configuracaoWhatsapp(env: Record<string, string | undefined> = p
     versao: env.WHATSAPP_API_VERSAO?.trim() || "v25.0",
     faltando,
   };
+}
+
+/**
+ * A falha foi antes de abrir a conexão? Então a mensagem com certeza não saiu e
+ * pode ser repetida. Queda depois disso fica em dúvida (pode ter chegado).
+ */
+function falhouAoConectar(erro: unknown): boolean {
+  const causa = (erro as { cause?: { code?: string; syscall?: string; errors?: unknown[] } } | null)?.cause;
+  if (!causa) return false;
+  // Endereço com IPv4 e IPv6: o Node junta uma falha de cada tentativa.
+  if (causa.errors?.length) return causa.errors.every((cause) => falhouAoConectar({ cause }));
+  return causa.syscall === "connect" || causa.syscall === "getaddrinfo" || causa.code === "UND_ERR_CONNECT_TIMEOUT";
 }
 
 /** Corpo da requisição de mensagem com modelo (template). */
@@ -73,13 +85,21 @@ export function canalCloudApi(
           messages?: { id?: string }[];
           error?: { message?: string; code?: number };
         };
+        if (resposta.status >= 500 || resposta.status === 408) {
+          return { ok: false, semConfirmacao: true, erro: "O WhatsApp não confirmou o envio." };
+        }
         if (!resposta.ok || json.error) {
           const codigo = json.error?.code ? ` (código ${json.error.code})` : "";
           return { ok: false, erro: `${json.error?.message ?? `HTTP ${resposta.status}`}${codigo}`.slice(0, 500) };
         }
-        return { ok: true, simulado: false, mensagemId: json.messages?.[0]?.id ?? null };
+        const mensagemId = json.messages?.[0]?.id;
+        if (!mensagemId) return { ok: false, semConfirmacao: true, erro: "Resposta sem confirmação de envio." };
+        return { ok: true, simulado: false, mensagemId };
       } catch (erro) {
-        return { ok: false, erro: `Falha de conexão com o WhatsApp: ${erro instanceof Error ? erro.message : String(erro)}`.slice(0, 500) };
+        if (falhouAoConectar(erro)) {
+          return { ok: false, naoSaiu: true, erro: "Sem conexão com o WhatsApp. A mensagem não saiu." };
+        }
+        return { ok: false, semConfirmacao: true, erro: "Conexão interrompida sem confirmação de envio." };
       }
     },
   };

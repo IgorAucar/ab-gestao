@@ -21,6 +21,7 @@ import { pode } from "@/dominio/permissoes";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { listarContratos } from "@/nucleo/contratos";
+import { contarAvisosParaConferir } from "@/nucleo/avisos-whatsapp";
 import { lembretes } from "@/nucleo/lembretes";
 import { pendencias } from "@/nucleo/painel";
 
@@ -142,7 +143,11 @@ export default async function Inicio() {
     );
   }
 
-  const [contratos, grupos] = await Promise.all([listarContratos(usuario), pendencias(usuario)]);
+  const [contratos, grupos, avisosParaConferir] = await Promise.all([
+    listarContratos(usuario),
+    pendencias(usuario),
+    pode(usuario.papel, "usuarios.gerenciar") ? contarAvisosParaConferir(usuario) : 0,
+  ]);
   const podeCriar = pode(usuario.papel, "contratos.criar");
   const podeRegistrar = pode(usuario.papel, "servicos.registrar");
   const ativos = contratos.filter((c) => c.ativo);
@@ -212,6 +217,19 @@ export default async function Inicio() {
             Novo serviço
           </Link>
         ),
+      )}
+
+      {avisosParaConferir > 0 && (
+        <div className="avisos-topo">
+          <p className="aviso aviso-atencao" role="status">
+            <span>
+              {avisosParaConferir === 1
+                ? "1 aviso de vencimento pode não ter chegado no WhatsApp."
+                : `${avisosParaConferir} avisos de vencimento podem não ter chegado no WhatsApp.`}{" "}
+              <Link href="/whatsapp">Ver quais são</Link>
+            </span>
+          </p>
+        </div>
       )}
 
       <NumerosDoDia itens={numeros} />

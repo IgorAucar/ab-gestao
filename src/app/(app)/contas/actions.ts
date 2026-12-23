@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { arquivos, dinheiro, executar, texto, type EstadoForm } from "@/lib/acoes";
-import { apagarArquivo, validarArquivo } from "@/lib/armazenamento";
+import { apagarArquivo } from "@/lib/armazenamento";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { anexarFinanceiro } from "@/nucleo/anexos";
 import {
@@ -37,16 +37,10 @@ function lerConta(form: FormData): DadosDespesa {
   };
 }
 
-async function arquivosValidados(form: FormData, campo: string) {
-  const lista = await arquivos(form, campo);
-  for (const a of lista) validarArquivo(a.mime, a.conteudo.length);
-  return lista;
-}
-
 export async function novaConta(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const ator = await exigirUsuario();
   return executar(async () => {
-    const boletos = await arquivosValidados(form, "boleto");
+    const boletos = await arquivos(form, "boleto");
     const conta = await criarDespesa(ator, texto(form, "contratoId"), lerConta(form));
     for (const b of boletos) await anexarFinanceiro(ator, { despesaId: conta.id }, "BOLETO", b);
     atualizar();
@@ -67,7 +61,7 @@ export async function pagarConta(_: EstadoForm, form: FormData): Promise<EstadoF
   const ator = await exigirUsuario();
   return executar(async () => {
     const id = texto(form, "despesaId");
-    const comprovantes = await arquivosValidados(form, "comprovante");
+    const comprovantes = await arquivos(form, "comprovante");
     await pagarDespesa(ator, id, {
       pagoEm: texto(form, "pagoEm"),
       valorPagoCentavos: dinheiro(form, "valorPago", "o valor pago"),
@@ -98,7 +92,7 @@ export async function excluirConta(_: EstadoForm, form: FormData): Promise<Estad
 export async function anexarNaConta(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const ator = await exigirUsuario();
   return executar(async () => {
-    const lista = await arquivosValidados(form, "arquivos");
+    const lista = await arquivos(form, "arquivos");
     if (lista.length === 0) return "Escolha um arquivo.";
     for (const a of lista) await anexarFinanceiro(ator, { despesaId: texto(form, "despesaId") }, texto(form, "tipo"), a);
     atualizar();

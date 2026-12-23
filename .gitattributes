@@ -1,0 +1,2 @@
+# Scripts de shell sempre com fim de linha do Linux (o Codex na nuvem roda em Linux)
+*.sh text eol=lf

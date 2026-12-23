@@ -22,6 +22,15 @@ enum Papel {
   RH // Josy: avisos de pagamento da equipe (acesso a confirmar)
 }
 
+model LimiteLogin {
+  chave     String   @id
+  falhas    Int
+  expiraEm  DateTime
+
+  @@index([expiraEm])
+  @@map("limites_login")
+}
+
 model Usuario {
   id             String   @id @default(cuid())
   nome           String
@@ -324,6 +333,8 @@ enum TipoAviso {
 }
 
 enum StatusAviso {
+  RESERVADO
+  CONFERIR
   ENVIANDO
   ENVIADO
   /// Modo de teste: o WhatsApp ainda não está configurado.
@@ -331,7 +342,7 @@ enum StatusAviso {
   ERRO
 }
 
-/// Cada aviso de vencimento mandado no WhatsApp (um por conta, pessoa e tipo).
+/// Cada vencimento tem seus próprios avisos, mesmo após reagendamento.
 model AvisoWhatsapp {
   id         String      @id @default(cuid())
   despesaId  String
@@ -339,7 +350,9 @@ model AvisoWhatsapp {
   usuarioId  String
   usuario    Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   tipo       TipoAviso
+  vencimento DateTime    @db.Date
   status     StatusAviso
+  simulacao  Boolean     @default(false)
   telefone   String
   tentativas Int         @default(1)
   mensagemId String?
@@ -347,7 +360,7 @@ model AvisoWhatsapp {
   criadoEm   DateTime    @default(now())
   alteradoEm DateTime    @updatedAt
 
-  @@unique([despesaId, usuarioId, tipo])
+  @@unique([despesaId, usuarioId, tipo, vencimento, simulacao], map: "aviso_por_vencimento_e_modo")
   @@index([criadoEm])
   @@map("avisos_whatsapp")
 }

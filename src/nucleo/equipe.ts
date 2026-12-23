@@ -3,14 +3,14 @@
 // considerando os feriados do Amazonas e de Manaus.
 import { Prisma, type RegraVencimento } from "@prisma/client";
 import { NOMES_REGRA, somarMeses, vencimentoDaRegra } from "@/dominio/calendario";
-import { situacaoDaConta, type Situacao } from "@/dominio/financeiro";
+import type { Situacao } from "@/dominio/financeiro";
 import { nomeReferencia, validarReferencia } from "@/dominio/medicao";
-import { dataDoBanco } from "@/dominio/periodo";
 import { exigir, type Ator } from "@/dominio/permissoes";
-import { centavosOuNulo, centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
+import { centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
 import { hojeManaus, mesAtualManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
+import { datasDaConta, valorDaConta } from "./dados-conta";
 
 const REGRAS: RegraVencimento[] = ["QUINTO_DIA_UTIL", "DIA_20"];
 
@@ -142,8 +142,9 @@ export async function alterarPagamentoFixo(
     }
     const contas = await tx.despesa.findMany({ where: naoPagasDaqui });
     for (const c of contas) {
-      await tx.despesa.update({
-        where: { id: c.id },
+      // A conta pode ter sido paga ou ajustada enquanto o reajuste aguardava.
+      await tx.despesa.updateMany({
+        where: { id: c.id, ...naoPagasDaqui },
         data: { valor, favorecido: pessoa, descricao: descricao(pessoa, atual.regra, c.competencia!) },
       });
     }
@@ -199,18 +200,12 @@ export async function listarEquipe(ator: Ator): Promise<FixoDTO[]> {
     valor: decimalParaCentavos(f.valor),
     ativo: f.ativo,
     inicioCompetencia: f.inicioCompetencia,
-    pagamentos: f.despesas.map((d) => {
-      const vencimento = dataDoBanco(d.vencimento)!;
-      const pagoEm = dataDoBanco(d.pagoEm);
-      return {
-        id: d.id,
-        competencia: d.competencia ?? "",
-        vencimento,
-        valor: centavosOuNulo(d.valor) ?? 0,
-        pagoEm,
-        situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
-        ajustadoManualmente: d.ajustadoManualmente,
-      };
-    }),
+    pagamentos: f.despesas.map((d) => ({
+      id: d.id,
+      competencia: d.competencia ?? "",
+      ...datasDaConta(d, hoje),
+      valor: valorDaConta(d),
+      ajustadoManualmente: d.ajustadoManualmente,
+    })),
   }));
 }

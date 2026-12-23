@@ -1,8 +1,8 @@
 // Contratos e saldo. Valores financeiros só saem daqui para o ADMIN.
-import { Prisma } from "@prisma/client";
+import { Prisma, type Contrato } from "@prisma/client";
 import { calcularSaldo } from "@/dominio/medicao";
 import { exigir, pode, type Ator } from "@/dominio/permissoes";
-import { centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
+import { centavosOuNulo, centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 
@@ -67,25 +67,47 @@ function erroNomeRepetido(erro: unknown): never {
   throw erro;
 }
 
-/** Números do contrato a partir do banco (usado também dentro de transações). */
-export async function financeiroDoContrato(tx: Tx, contratoId: string): Promise<FinanceiroContrato> {
-  const contrato = await tx.contrato.findUnique({ where: { id: contratoId }, select: { valorLimite: true } });
-  if (!contrato) throw new ErroNaoEncontrado("Contrato");
-  const [fechadas, aberta] = await Promise.all([
-    tx.medicao.findMany({ where: { contratoId, status: "FECHADA" }, select: { valorTotal: true } }),
-    tx.servico.aggregate({
+// Duas somas para o conjunto inteiro, tanto na lista quanto na ficha.
+async function totaisPorContrato(tx: Tx, contratos: Pick<Contrato, "id" | "valorLimite">[]) {
+  const contratoId = { in: contratos.map((c) => c.id) };
+  const [fechadas, abertas] = await Promise.all([
+    tx.medicao.groupBy({
+      by: ["contratoId"],
+      where: { contratoId, status: "FECHADA" },
+      _sum: { valorTotal: true },
+    }),
+    tx.servico.groupBy({
+      by: ["contratoId"],
       where: { contratoId, medicao: { status: "ABERTA" } },
       _sum: { valorFinal: true },
     }),
   ]);
-  const limite = decimalParaCentavos(contrato.valorLimite);
-  const totais = fechadas.map((m) => (m.valorTotal ? decimalParaCentavos(m.valorTotal) : 0));
-  return {
-    limite,
-    faturado: totais.reduce((a, b) => a + b, 0),
-    emMedicao: aberta._sum.valorFinal ? decimalParaCentavos(aberta._sum.valorFinal) : 0,
-    saldo: calcularSaldo(limite, totais),
-  };
+  const faturado = new Map(fechadas.map((m) => [m.contratoId, m._sum.valorTotal]));
+  const emMontagem = new Map(abertas.map((s) => [s.contratoId, s._sum.valorFinal]));
+
+  const totais = new Map<string, FinanceiroContrato>();
+  for (const c of contratos) {
+    const limite = decimalParaCentavos(c.valorLimite);
+    const cobrado = centavosOuNulo(faturado.get(c.id)) ?? 0;
+    totais.set(c.id, {
+      limite,
+      faturado: cobrado,
+      emMedicao: centavosOuNulo(emMontagem.get(c.id)) ?? 0,
+      saldo: calcularSaldo(limite, [cobrado]),
+    });
+  }
+  return totais;
+}
+
+/** Usado também dentro da transação de fechamento da medição. */
+export async function financeiroDoContrato(tx: Tx, contratoId: string): Promise<FinanceiroContrato> {
+  const contrato = await tx.contrato.findUnique({
+    where: { id: contratoId },
+    select: { id: true, valorLimite: true },
+  });
+  if (!contrato) throw new ErroNaoEncontrado("Contrato");
+  const totais = await totaisPorContrato(tx, [contrato]);
+  return totais.get(contratoId)!;
 }
 
 export async function criarContrato(ator: Ator, dados: DadosContrato) {
@@ -100,15 +122,33 @@ export async function criarContrato(ator: Ator, dados: DadosContrato) {
 export async function editarContrato(ator: Ator, id: string, dados: DadosContrato & { ativo: boolean }) {
   exigir(ator, "contratos.criar");
   const data = validar(dados);
-  const financeiro = await financeiroDoContrato(prisma, id);
-  if (dados.limiteCentavos < financeiro.faturado) {
-    throw new ErroRegra("O limite não pode ficar abaixo do que já foi cobrado nas medições fechadas.");
-  }
   try {
-    return await prisma.contrato.update({ where: { id }, data: { ...data, ativo: dados.ativo } });
+    return await prisma.$transaction(async (tx) => {
+      // Mesma trava do fechamento, antes de consultar o total já cobrado.
+      await tx.$queryRaw`SELECT id FROM "contratos" WHERE id = ${id} FOR UPDATE`;
+      const financeiro = await financeiroDoContrato(tx, id);
+      if (dados.limiteCentavos < financeiro.faturado) {
+        throw new ErroRegra("O limite não pode ficar abaixo do que já foi cobrado nas medições fechadas.");
+      }
+      return tx.contrato.update({ where: { id }, data: { ...data, ativo: dados.ativo } });
+    });
   } catch (erro) {
     erroNomeRepetido(erro);
   }
+}
+
+async function montarContratos(contratos: Contrato[], verFinanceiro: boolean): Promise<ContratoDTO[]> {
+  if (!contratos.length) return [];
+  const totais = verFinanceiro ? await totaisPorContrato(prisma, contratos) : null;
+  return contratos.map((c) => ({
+    id: c.id,
+    nome: c.nome,
+    orgao: c.orgao,
+    prazoMeses: c.prazoMeses,
+    dataInicio: c.dataInicio,
+    ativo: c.ativo,
+    financeiro: totais?.get(c.id) ?? null,
+  }));
 }
 
 export async function listarContratos(ator: Ator): Promise<ContratoDTO[]> {
@@ -118,32 +158,14 @@ export async function listarContratos(ator: Ator): Promise<ContratoDTO[]> {
     where: verFinanceiro ? {} : { ativo: true },
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
   });
-  return Promise.all(
-    contratos.map(async (c) => ({
-      id: c.id,
-      nome: c.nome,
-      orgao: c.orgao,
-      prazoMeses: c.prazoMeses,
-      dataInicio: c.dataInicio,
-      ativo: c.ativo,
-      financeiro: verFinanceiro ? await financeiroDoContrato(prisma, c.id) : null,
-    })),
-  );
+  return montarContratos(contratos, verFinanceiro);
 }
 
 export async function obterContrato(ator: Ator, id: string): Promise<ContratoDTO> {
   exigir(ator, "contratos.ver");
-  const c = await prisma.contrato.findUnique({ where: { id } });
-  if (!c) throw new ErroNaoEncontrado("Contrato");
   const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
-  if (!c.ativo && !verFinanceiro) throw new ErroNaoEncontrado("Contrato");
-  return {
-    id: c.id,
-    nome: c.nome,
-    orgao: c.orgao,
-    prazoMeses: c.prazoMeses,
-    dataInicio: c.dataInicio,
-    ativo: c.ativo,
-    financeiro: verFinanceiro ? await financeiroDoContrato(prisma, c.id) : null,
-  };
+  const c = await prisma.contrato.findUnique({ where: { id } });
+  if (!c || (!c.ativo && !verFinanceiro)) throw new ErroNaoEncontrado("Contrato");
+  const [contrato] = await montarContratos([c], verFinanceiro);
+  return contrato;
 }

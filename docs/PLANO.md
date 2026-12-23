@@ -42,8 +42,11 @@ Cobre os passos 1 a 5 do caminho do serviço da proposta.
 Regras de visibilidade: preço final, lucro, saldo, medições → só ADMIN.
 Bruno e Carol veem orçamento e custos. RH ainda não acessa serviços.
 
-Fica para depois (anotado): limite de tentativas de login; armazenamento
-externo de anexos se a hospedagem não tiver disco permanente.
+Login com limite de erros em uma janela de 15 minutos: 5 na mesma conta a partir
+do mesmo lugar, 30 do mesmo lugar em qualquer conta e 50 na conta somando todos os
+lugares. Assim, quem erra de fora não tranca o dono da conta. O lugar só é
+conhecido na publicação com Caddy; sem ele, vale o limite de 5 por conta.
+Fica para depois o armazenamento externo de anexos se a hospedagem não tiver disco permanente.
 
 ## Etapa 2 — Financeiro ✅ (branch `etapa-2`)
 
@@ -78,8 +81,9 @@ CLT) e se o Carnaval deve contar como dia sem pagamento.
 
 - Aviso no WhatsApp 7 dias antes e 1 dia antes de cada conta em aberto, para
   os administradores que cadastraram o WhatsApp e marcaram "receber avisos"
-  (hoje: Neto). Conta paga para de avisar. Nunca repete um aviso; envio com
-  erro é tentado de novo até 3 vezes.
+  (hoje: Neto). Conta paga para de avisar. Nunca repete um aviso; envio
+  recusado é tentado de novo até 3 vezes. Sem conexão, tenta até a internet voltar.
+  Envio em dúvida não é repetido e vira um alerta no Início do ADMIN.
 - API oficial do WhatsApp (Cloud API da Meta), com mensagem de modelo
   aprovado. Sem as credenciais, **modo de teste**: os avisos aparecem na tela
   WhatsApp como "simulados", sem envio.

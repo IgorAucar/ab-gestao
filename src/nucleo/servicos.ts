@@ -1,9 +1,8 @@
 // Ficha do serviço: registro, orçamento, custos, aprovação e autorização.
 // Toda função confere permissão e status. Preço final e lucro só saem para o ADMIN.
-import { Prisma, type TipoCusto } from "@prisma/client";
+import { Prisma, type Despesa, type ItemCusto, type Servico, type TipoCusto } from "@prisma/client";
 import { exigir, pode, type Ator } from "@/dominio/permissoes";
-import { custoDoServico, situacaoDaConta, type Situacao } from "@/dominio/financeiro";
-import { dataDoBanco } from "@/dominio/periodo";
+import { custoDoServico, type Situacao } from "@/dominio/financeiro";
 import {
   calcularLucro,
   exigirStatus,
@@ -20,6 +19,7 @@ import {
 import { hojeManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroPermissao, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
+import { custoDaConta, datasDaConta } from "./dados-conta";
 
 type Tx = Prisma.TransactionClient;
 
@@ -34,6 +34,14 @@ export const NOMES_TIPO_CUSTO: Record<TipoCusto, string> = {
 
 // ---------- apoio ----------
 
+// Estes textos identificam também os eventos já gravados nos históricos antigos.
+export const ACOES_MEDICAO = {
+  incluir: "Incluído na medição",
+  retirar: "Retirado da medição",
+  excluir: "Retirado da medição (medição excluída)",
+  fechar: "Cobrado na medição fechada",
+} as const;
+
 export async function registrarHistorico(
   tx: Tx,
   servicoId: string,
@@ -45,7 +53,7 @@ export async function registrarHistorico(
 }
 
 /** Trava a linha do serviço até o fim da transação e devolve o registro. */
-async function travarServico(tx: Tx, id: string) {
+export async function travarServico(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "servicos" WHERE id = ${id} FOR UPDATE`;
   const servico = await tx.servico.findUnique({ where: { id } });
   if (!servico) throw new ErroNaoEncontrado("Serviço");
@@ -73,9 +81,15 @@ function lerData(texto: string, oQue: string): Date {
 async function moverContaDoCusto(tx: Tx, antigoId: string, novo: { id: string; valor: Prisma.Decimal | string }) {
   const conta = await tx.despesa.findUnique({ where: { itemCustoId: antigoId } });
   if (!conta) return;
-  await tx.despesa.update({
-    where: { id: conta.id },
-    data: { itemCustoId: novo.id, ...(conta.pagoEm ? {} : { valor: novo.valor }) },
+  await tx.despesa.update({ where: { id: conta.id }, data: { itemCustoId: novo.id } });
+  await tx.despesa.updateMany({ where: { id: conta.id, pagoEm: null }, data: { valor: novo.valor } });
+}
+
+async function desativarCusto(tx: Tx, id: string) {
+  await tx.itemCusto.update({ where: { id }, data: { ativo: false } });
+  await tx.itemCusto.updateMany({
+    where: { substituiId: id, ativo: true, aprovado: false },
+    data: { ativo: false },
   });
 }
 
@@ -86,9 +100,15 @@ async function aprovarPendentes(tx: Tx, servicoId: string, ids?: string[]) {
   });
   const agora = new Date();
   for (const item of pendentes) {
+    if (item.substituiId) {
+      const original = await tx.itemCusto.findFirst({
+        where: { id: item.substituiId, servicoId, ativo: true, aprovado: true },
+      });
+      if (!original) throw new ErroRegra("O custo original já foi alterado ou retirado. Atualize a página.");
+    }
     await tx.itemCusto.update({ where: { id: item.id }, data: { aprovado: true, aprovadoEm: agora } });
     if (item.substituiId) {
-      await tx.itemCusto.updateMany({ where: { id: item.substituiId }, data: { ativo: false } });
+      await desativarCusto(tx, item.substituiId);
       await moverContaDoCusto(tx, item.substituiId, item);
     }
   }
@@ -215,6 +235,7 @@ export async function registrarAutorizacao(
     return tx.servico.update({
       where: { id },
       data: { status: "AUTORIZADO", autorizacaoData: data, autorizacaoReferencia: referencia },
+      select: { id: true, status: true },
     });
   });
 }
@@ -299,7 +320,7 @@ export async function alterarCusto(ator: Ator, itemId: string, dados: DadosCusto
     }
 
     if (ehAdmin) {
-      await tx.itemCusto.update({ where: { id: itemId }, data: { ativo: false } });
+      await desativarCusto(tx, itemId);
       await registrarHistorico(tx, item.servicoId, ator.id, "Custo alterado", detalhe);
       const novo = await tx.itemCusto.create({
         data: { ...data, servicoId: item.servicoId, substituiId: itemId, aprovado: true, aprovadoEm: new Date() },
@@ -324,13 +345,14 @@ export async function aprovarCusto(ator: Ator, itemId: string) {
     if (item.aprovado) throw new ErroRegra("Este custo já está aprovado.");
     const servico = await travarServico(tx, item.servicoId);
     exigirStatus(servico.status, "custos");
-    await aprovarPendentes(tx, item.servicoId, [itemId]);
+    const [aprovado] = await aprovarPendentes(tx, item.servicoId, [itemId]);
+    if (!aprovado) throw new ErroRegra("O custo já mudou. Atualize a página.");
     await registrarHistorico(
       tx,
       item.servicoId,
       ator.id,
       item.substituiId ? "Mudança de custo aprovada" : "Custo aprovado",
-      `${item.descricao}: ${formatarCentavos(decimalParaCentavos(item.valor))}`,
+      `${aprovado.descricao}: ${formatarCentavos(decimalParaCentavos(aprovado.valor))}`,
     );
   });
 }
@@ -339,16 +361,18 @@ export async function aprovarCusto(ator: Ator, itemId: string) {
 export async function removerCusto(ator: Ator, itemId: string) {
   exigir(ator, "servicos.custos");
   return prisma.$transaction(async (tx) => {
+    const antes = await tx.itemCusto.findUnique({ where: { id: itemId } });
+    if (!antes) throw new ErroNaoEncontrado("Custo");
+    const servico = await travarServico(tx, antes.servicoId);
     const item = await tx.itemCusto.findUnique({ where: { id: itemId } });
     if (!item || !item.ativo) throw new ErroNaoEncontrado("Custo");
-    const servico = await travarServico(tx, item.servicoId);
     exigirStatus(servico.status, "custos");
     const detalhe = `${item.descricao}: ${formatarCentavos(decimalParaCentavos(item.valor))}`;
     if (item.aprovado) {
       if (!pode(ator.papel, "servicos.aprovar")) {
         throw new ErroPermissao("Só o administrador pode retirar um custo já aprovado.");
       }
-      await tx.itemCusto.update({ where: { id: itemId }, data: { ativo: false } });
+      await desativarCusto(tx, itemId);
     } else {
       await tx.itemCusto.delete({ where: { id: itemId } });
     }
@@ -420,19 +444,7 @@ export type ServicoDTO = ServicoResumoDTO & {
   verFinanceiro: boolean;
 };
 
-function custoDTO(
-  i: {
-    id: string;
-    tipo: TipoCusto;
-    descricao: string;
-    fornecedor: string | null;
-    valor: Prisma.Decimal;
-    aprovado: boolean;
-    substituiId: string | null;
-    criadoEm: Date;
-  },
-  comConta = new Set<string>(),
-): CustoDTO {
+function custoDTO(i: ItemCusto, comConta = new Set<string>()): CustoDTO {
   return {
     id: i.id,
     tipo: i.tipo,
@@ -446,94 +458,50 @@ function custoDTO(
   };
 }
 
-export async function listarServicos(
-  ator: Ator,
-  contratoId: string,
-  filtro: { status?: StatusServico[] } = {},
-): Promise<ServicoResumoDTO[]> {
+function acessoAoServico(ator: Ator) {
   exigir(ator, "servicos.ver");
-  const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
-  const servicos = await prisma.servico.findMany({
-    where: { contratoId, ...(filtro.status ? { status: { in: filtro.status } } : {}) },
-    include: {
-      medicao: { select: { id: true, referencia: true, status: true } },
-      _count: { select: { itens: { where: { ativo: true, aprovado: false } } } },
-    },
-    orderBy: { numero: "desc" },
-  });
-  return servicos.map((s) => ({
-    id: s.id,
-    numero: s.numero,
-    titulo: s.titulo,
-    local: s.local,
-    status: s.status,
-    valorOrcado: centavosOuNulo(s.valorOrcado),
-    valorFinal: verFinanceiro ? centavosOuNulo(s.valorFinal) : null,
-    custosPendentes: s._count.itens,
-    medicao: s.medicao,
-    criadoEm: s.criadoEm,
-  }));
+  return {
+    verFinanceiro: pode(ator.papel, "financeiro.verPrecoFinal"),
+    verMedicao: pode(ator.papel, "medicoes.gerenciar"),
+  };
 }
 
-export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> {
-  exigir(ator, "servicos.ver");
-  const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
-  const s = await prisma.servico.findUnique({
-    where: { id },
-    include: {
-      contrato: { select: { id: true, nome: true } },
-      medicao: { select: { id: true, referencia: true, status: true } },
-      criadoPor: { select: { nome: true } },
-      itens: { orderBy: { criadoEm: "asc" } },
-      anexos: { orderBy: { criadoEm: "desc" }, include: { enviadoPor: { select: { nome: true } } } },
-      historico: { orderBy: { criadoEm: "desc" }, include: { usuario: { select: { nome: true } } } },
-      despesas: verFinanceiro ? { orderBy: { vencimento: "asc" } } : false,
-    },
-  });
-  if (!s) throw new ErroNaoEncontrado("Serviço");
+const dadosMedicao = { select: { id: true, referencia: true, status: true } } as const;
 
-  const hoje = hojeManaus();
-  const contas: ContaLigadaDTO[] = (s.despesas ?? []).map((d) => {
-    const vencimento = dataDoBanco(d.vencimento)!;
-    const pagoEm = dataDoBanco(d.pagoEm);
-    return {
-      id: d.id,
-      descricao: d.descricao,
-      // Conta paga vale pelo que foi pago; em aberto, pelo valor previsto.
-      valor: pagoEm && d.valorPago ? decimalParaCentavos(d.valorPago) : decimalParaCentavos(d.valor),
-      vencimento,
-      pagoEm,
-      situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
-      itemCustoId: d.itemCustoId,
-    };
-  });
-  const comConta = new Set(contas.map((c) => c.itemCustoId).filter((x): x is string => Boolean(x)));
-  const custos = s.itens.filter((i) => i.ativo).map((i) => custoDTO(i, comConta));
-  const resumo = resumirCustos(custos.map((c) => ({ valorCentavos: c.valor, aprovado: c.aprovado, ativo: true })));
-  const custo = custoDoServico({
-    contasLigadas: contas.map((c) => ({ valor: c.valor, itemCustoId: c.itemCustoId })),
-    custosAprovados: custos.filter((c) => c.aprovado).map((c) => ({ id: c.id, valor: c.valor })),
-  });
-  const valorFinal = centavosOuNulo(s.valorFinal);
-
+function resumoServico(
+  s: Servico & { medicao?: ServicoResumoDTO["medicao"] },
+  acesso: ReturnType<typeof acessoAoServico>,
+): Omit<ServicoResumoDTO, "custosPendentes"> {
   return {
     id: s.id,
     numero: s.numero,
     titulo: s.titulo,
     local: s.local,
     status: s.status,
-    descricao: s.descricao,
     valorOrcado: centavosOuNulo(s.valorOrcado),
-    valorFinal: verFinanceiro ? valorFinal : null,
-    custosPendentes: resumo.qtdPendentes,
-    medicao: s.medicao,
+    valorFinal: acesso.verFinanceiro ? centavosOuNulo(s.valorFinal) : null,
+    medicao: acesso.verMedicao ? s.medicao ?? null : null,
     criadoEm: s.criadoEm,
-    contrato: s.contrato,
-    autorizacaoData: s.autorizacaoData,
-    autorizacaoReferencia: s.autorizacaoReferencia,
-    criadoPor: s.criadoPor.nome,
+  };
+}
+
+function custosDaFicha(itens: ItemCusto[], despesas: Despesa[], verFinanceiro: boolean, valorFinal: number | null) {
+  const hoje = hojeManaus();
+  const contas: ContaLigadaDTO[] = despesas.map((d) => ({
+    id: d.id,
+    descricao: d.descricao,
+    ...custoDaConta(d),
+    ...datasDaConta(d, hoje),
+  }));
+  const comConta = new Set(contas.flatMap((c) => c.itemCustoId ? [c.itemCustoId] : []));
+  const custos = itens.filter((i) => i.ativo).map((i) => custoDTO(i, comConta));
+  const resumo = resumirCustos(custos.map((c) => ({ valorCentavos: c.valor, aprovado: c.aprovado, ativo: true })));
+  const custo = custoDoServico({ contasLigadas: contas, custosAprovados: custos.filter((c) => c.aprovado) });
+  return {
     custos,
-    custosAnteriores: s.itens.filter((i) => !i.ativo).map((i) => custoDTO(i)),
+    custosAnteriores: itens.filter((i) => !i.ativo).map((i) => custoDTO(i)),
+    contas,
+    custosPendentes: resumo.qtdPendentes,
     totais: {
       custosAprovados: resumo.aprovados,
       custosPendentes: resumo.pendentes,
@@ -541,7 +509,56 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
       custoEstimado: verFinanceiro ? custo.estimado : resumo.aprovados,
       lucro: verFinanceiro ? calcularLucro(valorFinal, custo.total) : null,
     },
-    contas,
+  };
+}
+
+export async function listarServicos(
+  ator: Ator,
+  contratoId: string,
+  filtro: { status?: StatusServico[] } = {},
+): Promise<ServicoResumoDTO[]> {
+  const acesso = acessoAoServico(ator);
+  const servicos = await prisma.servico.findMany({
+    where: { contratoId, ...(filtro.status ? { status: { in: filtro.status } } : {}) },
+    include: {
+      medicao: acesso.verMedicao ? dadosMedicao : false,
+      _count: { select: { itens: { where: { ativo: true, aprovado: false } } } },
+    },
+    orderBy: { numero: "desc" },
+  });
+  return servicos.map((s) => ({ ...resumoServico(s, acesso), custosPendentes: s._count.itens }));
+}
+
+export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> {
+  const acesso = acessoAoServico(ator);
+  const { verMedicao, verFinanceiro } = acesso;
+  const s = await prisma.servico.findUnique({
+    where: { id },
+    include: {
+      contrato: { select: { id: true, nome: true } },
+      medicao: verMedicao ? dadosMedicao : false,
+      criadoPor: { select: { nome: true } },
+      itens: { orderBy: { criadoEm: "asc" } },
+      anexos: { orderBy: { criadoEm: "desc" }, include: { enviadoPor: { select: { nome: true } } } },
+      historico: {
+        where: verMedicao ? {} : { acao: { notIn: Object.values(ACOES_MEDICAO) } },
+        orderBy: { criadoEm: "desc" },
+        include: { usuario: { select: { nome: true } } },
+      },
+      despesas: verFinanceiro ? { orderBy: { vencimento: "asc" } } : false,
+    },
+  });
+  if (!s) throw new ErroNaoEncontrado("Serviço");
+
+  const resumo = resumoServico(s, acesso);
+  return {
+    ...resumo,
+    ...custosDaFicha(s.itens, s.despesas ?? [], verFinanceiro, resumo.valorFinal),
+    descricao: s.descricao,
+    contrato: s.contrato,
+    autorizacaoData: s.autorizacaoData,
+    autorizacaoReferencia: s.autorizacaoReferencia,
+    criadoPor: s.criadoPor.nome,
     anexos: s.anexos.map((a) => ({
       id: a.id,
       tipo: a.tipo,

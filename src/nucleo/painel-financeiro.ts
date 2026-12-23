@@ -4,7 +4,7 @@
 // categoria, mês a mês, serviços com mais lucro e com prejuízo, alertas.
 import type { CategoriaDespesa } from "@prisma/client";
 import { somarMeses } from "@/dominio/calendario";
-import { custoDoServico, CATEGORIAS, etapaCobranca, NOMES_CATEGORIA, situacaoDaConta } from "@/dominio/financeiro";
+import { custoDoServico, CATEGORIAS, etapaCobranca, NOMES_CATEGORIA } from "@/dominio/financeiro";
 import { nomeReferencia } from "@/dominio/medicao";
 import {
   dataDoBanco,
@@ -20,6 +20,7 @@ import { hojeManaus, mesAtualManaus } from "@/lib/datas";
 import { ErroNaoEncontrado } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { financeiroDoContrato } from "./contratos";
+import { custoDaConta, datasDaConta } from "./dados-conta";
 import { garantirPagamentosFixos } from "./equipe";
 import { STATUS_CUSTO_SOLTO } from "./painel";
 
@@ -130,11 +131,7 @@ export async function obterPainelFinanceiro(ator: Ator, contratoId: string, chav
   const lucroPorServico = new Map<string, ServicoLucro>();
   for (const s of servicos) {
     const custo = custoDoServico({
-      // Conta paga vale pelo que foi pago; em aberto, pelo valor previsto.
-      contasLigadas: s.despesas.map((d) => ({
-        valor: d.pagoEm && d.valorPago ? decimalParaCentavos(d.valorPago) : decimalParaCentavos(d.valor),
-        itemCustoId: d.itemCustoId,
-      })),
+      contasLigadas: s.despesas.map(custoDaConta),
       custosAprovados: s.itens.map((i) => ({ id: i.id, valor: decimalParaCentavos(i.valor) })),
     });
     const valorFinal = centavosOuNulo(s.valorFinal) ?? 0;
@@ -168,18 +165,13 @@ export async function obterPainelFinanceiro(ator: Ator, contratoId: string, chav
   const aguardandoRecebimento = grupo("AGUARDANDO_RECEBIMENTO");
 
   // ---------- gastos ----------
-  const contas = despesas.map((d) => {
-    const vencimento = dataDoBanco(d.vencimento)!;
-    const pagoEm = dataDoBanco(d.pagoEm);
-    return {
-      categoria: d.categoria,
-      servicoId: d.servicoId,
-      valor: decimalParaCentavos(d.valor),
-      valorPago: centavosOuNulo(d.valorPago) ?? 0,
-      pagoEm,
-      situacao: situacaoDaConta({ vencimento, pagoEm }, hoje),
-    };
-  });
+  const contas = despesas.map((d) => ({
+    categoria: d.categoria,
+    servicoId: d.servicoId,
+    valor: decimalParaCentavos(d.valor),
+    valorPago: centavosOuNulo(d.valorPago) ?? 0,
+    ...datasDaConta(d, hoje),
+  }));
   const pagasNoPeriodo = contas.filter((c) => noPeriodo(c.pagoEm, periodo));
   const abertas = contas.filter((c) => !c.pagoEm);
   const somaPago = (l: typeof contas) => l.reduce((s, c) => s + c.valorPago, 0);

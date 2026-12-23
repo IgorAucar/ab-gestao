@@ -1,27 +1,22 @@
 import Link from "next/link";
-import { Check, Coins, History, Paperclip, ReceiptText, SquarePen, Wallet } from "lucide-react";
+import { Check, Coins, SquarePen } from "lucide-react";
 import { CampoArquivos } from "@/componentes/CampoArquivos";
 import { Formulario } from "@/componentes/Formulario";
-import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio, dataCurta } from "@/componentes/ui";
+import { Cabecalho, CampoDinheiro, Etiqueta, EtiquetaStatus, Secao, Valor, Vazio } from "@/componentes/ui";
 import { nomeReferencia } from "@/dominio/medicao";
 import { pode } from "@/dominio/permissoes";
 import { podeNoStatus, type StatusServico } from "@/dominio/servico";
 import { somarDias } from "@/dominio/calendario";
-import { COR_SITUACAO, NOMES_SITUACAO } from "@/dominio/financeiro";
-import { formatarData, formatarDataHora, hojeManaus, mesAtualManaus } from "@/lib/datas";
+import { formatarData, hojeManaus, mesAtualManaus } from "@/lib/datas";
 import { ouNaoEncontrado } from "@/lib/paginas";
 import { exigirPagina } from "@/lib/sessao-next";
-import { NOMES_TIPO_ANEXO } from "@/nucleo/anexos";
 import { listarMedicoes } from "@/nucleo/medicoes";
 import { NOMES_TIPO_CUSTO, obterServico, type CustoDTO } from "@/nucleo/servicos";
 import {
-  ajustarValorFinal,
-  apagarAnexo,
   aprovar,
   aprovarItem,
   autorizar,
   cancelar,
-  enviarAnexos,
   mudarCusto,
   novoCusto,
   orcar,
@@ -30,8 +25,9 @@ import {
 } from "../actions";
 import { gerarConta } from "../../contas/actions";
 import { incluirPelaFicha } from "../../medicoes/actions";
-
-const ACEITA = "image/*,application/pdf,.doc,.docx,.xls,.xlsx";
+import { AnexosServico, FORMATOS_SERVICO } from "./AnexosServico";
+import { ContasServico, ValoresServico } from "./FinanceiroServico";
+import { HistoricoServico } from "./HistoricoServico";
 
 const CAMINHO: { status: StatusServico; nome: string }[] = [
   { status: "REGISTRADO", nome: "Registrado" },
@@ -95,20 +91,17 @@ function CamposCusto({ custo }: { custo?: CustoDTO }) {
   );
 }
 
-function tamanho(bytes: number) {
-  return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`;
-}
-
 export default async function FichaServico({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ novo?: string; fotosFalharam?: string }>;
+  searchParams: Promise<{ novo?: string; semEnviar?: string | string[] }>;
 }) {
   const [{ id }, aviso] = await Promise.all([params, searchParams]);
   const ator = await exigirPagina("servicos.ver");
   const s = await ouNaoEncontrado(obterServico(ator, id));
+  const semEnviar = [aviso.semEnviar ?? []].flat();
   const ehAdmin = s.verFinanceiro;
   // Serviço autorizado e fora da medição: o ADMIN já inclui daqui.
   const podeIncluir = ehAdmin && s.status === "AUTORIZADO" && !s.medicao;
@@ -118,16 +111,11 @@ export default async function FichaServico({
   const sid = <input type="hidden" name="servicoId" value={s.id} />;
 
   const podeCustos = pode(ator.papel, "servicos.custos") && podeNoStatus(s.status, "custos");
-  const podeAnexar = pode(ator.papel, "servicos.anexar") && s.status !== "CANCELADO";
   const podeEditar = pode(ator.papel, "servicos.registrar") && podeNoStatus(s.status, "editar");
   const podeCancelar = pode(ator.papel, "servicos.cancelar") && podeNoStatus(s.status, "cancelar");
-  const linkMedicao =
-    s.medicao &&
-    (ehAdmin ? (
-      <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link>
-    ) : (
-      nomeReferencia(s.medicao.referencia)
-    ));
+  const linkMedicao = ehAdmin && s.medicao && (
+    <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link>
+  );
 
   // Quem age agora? Se for a pessoa logada, o bloco ganha destaque.
   const temAcaoAqui =
@@ -139,18 +127,19 @@ export default async function FichaServico({
 
   return (
     <>
-      {(aviso.novo || aviso.fotosFalharam) && (
+      {(aviso.novo || semEnviar.length > 0) && (
         <div className="avisos-topo">
           {aviso.novo && (
             <p className="aviso aviso-ok" role="status">
               <span>Serviço registrado. Agora lance em Custos as cotações e a mão de obra.</span>
             </p>
           )}
-          {aviso.fotosFalharam && (
+          {semEnviar.length > 0 && (
             <p className="aviso aviso-erro" role="alert">
               <span>
-                {aviso.fotosFalharam === "1" ? "1 foto não foi enviada" : `${aviso.fotosFalharam} fotos não foram enviadas`}:
-                formato não aceito ou mais de 15 MB. Envie de novo em Fotos e documentos.
+                {semEnviar.length === 1 ? "1 foto não foi enviada" : `${semEnviar.length} fotos não foram enviadas`}:{" "}
+                <strong>{semEnviar.join(", ")}</strong>. O arquivo pode estar com defeito ou em formato não aceito. Tire
+                ou escolha outra foto em Fotos e documentos.
               </span>
             </p>
           )}
@@ -204,7 +193,7 @@ export default async function FichaServico({
                       <Formulario acao={orcar} botao={s.status === "ORCADO" ? "Corrigir orçamento" : "Registrar orçamento"}>
                         {sid}
                         <CampoDinheiro nome="valor" rotulo="Valor total do orçamento (R$)" valor={s.valorOrcado} />
-                        <CampoArquivos nome="calculo" rotulo="Cálculo do orçamento (opcional)" accept={ACEITA} />
+                        <CampoArquivos nome="calculo" rotulo="Cálculo do orçamento (opcional)" accept={FORMATOS_SERVICO} />
                       </Formulario>
                     );
                     return s.status === "ORCADO" ? (
@@ -260,7 +249,7 @@ export default async function FichaServico({
                         <input name="referencia" />
                       </label>
                     </div>
-                    <CampoArquivos nome="documento" rotulo="Documento da autorização (opcional)" accept={ACEITA} />
+                    <CampoArquivos nome="documento" rotulo="Documento da autorização (opcional)" accept={FORMATOS_SERVICO} />
                   </Formulario>
                 )}
               </>
@@ -268,11 +257,11 @@ export default async function FichaServico({
 
             {s.status === "AUTORIZADO" && (
               <>
-                <h2>{s.medicao ? "Já está na medição" : "Pronto para cobrar"}</h2>
+                <h2>{!ehAdmin ? "Autorização registrada" : s.medicao ? "Já está na medição" : "Pronto para cobrar"}</h2>
                 <p>
                   Autorizado pela fiscal em {s.autorizacaoData ? formatarData(s.autorizacaoData, true) : "—"}
                   {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
-                  {s.medicao ? <>Entra na cobrança de {linkMedicao} quando a medição for fechada.</> : ehAdmin ? "Inclua na medição do mês." : "Agora o administrador inclui na medição do mês."}
+                  {ehAdmin && (s.medicao ? <>Entra na cobrança de {linkMedicao} quando a medição for fechada.</> : "Inclua na medição do mês.")}
                 </p>
                 {podeIncluir &&
                   (medicaoAberta ? (
@@ -295,10 +284,10 @@ export default async function FichaServico({
               </>
             )}
 
-            {s.status === "MEDIDO" && s.medicao && (
+            {s.status === "MEDIDO" && (
               <>
                 <h2>Serviço cobrado</h2>
-                <p>Cobrado na medição de {linkMedicao}.</p>
+                {linkMedicao && <p>Cobrado na medição de {linkMedicao}.</p>}
               </>
             )}
 
@@ -395,10 +384,10 @@ export default async function FichaServico({
             {podeCustos && (
               <details className="abrir abrir-painel" open={s.custos.length === 0}>
                 <summary>Lançar custo</summary>
-                <Formulario acao={novoCusto} botao="Lançar custo" limparAoSalvar>
+                <Formulario acao={novoCusto} botao="Lançar custo">
                   {sid}
                   <CamposCusto />
-                  <CampoArquivos nome="cotacao" rotulo="Cotação ou proposta da loja (opcional)" accept={ACEITA} />
+                  <CampoArquivos nome="cotacao" rotulo="Cotação ou proposta da loja (opcional)" accept={FORMATOS_SERVICO} />
                 </Formulario>
               </details>
             )}
@@ -420,173 +409,12 @@ export default async function FichaServico({
             )}
           </Secao>
 
-          {/* ---------- contas a pagar ligadas (só ADMIN) ---------- */}
-          {ehAdmin && (
-            <Secao titulo="Contas a pagar deste serviço" icone={<ReceiptText aria-hidden="true" />}>
-              {s.contas.length === 0 ? (
-                <Vazio titulo="Nenhuma conta a pagar ainda.">
-                  Toque em &ldquo;Gerar conta a pagar&rdquo; num custo aprovado ou lance a conta em{" "}
-                  <Link href={`/contratos/${s.contrato.id}/contas`}>Contas a pagar</Link>.
-                </Vazio>
-              ) : (
-                <div className="rolagem">
-                  <table className="tabela">
-                    <thead>
-                      <tr>
-                        <th>Conta</th>
-                        <th>Vencimento</th>
-                        <th className="direita">Valor</th>
-                        <th className="direita">Situação</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {s.contas.map((c) => (
-                        <tr key={c.id}>
-                          <td data-rotulo="Conta">{c.descricao}</td>
-                          <td data-rotulo="Vencimento">{dataCurta(c.vencimento)}</td>
-                          <td data-rotulo="Valor" className="direita">
-                            <Valor centavos={c.valor} />
-                          </td>
-                          <td data-rotulo="Situação" className="direita">
-                            <Etiqueta cor={COR_SITUACAO[c.situacao]}>{NOMES_SITUACAO[c.situacao]}</Etiqueta>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Secao>
-          )}
-
-          {/* ---------- anexos ---------- */}
-          <Secao titulo="Fotos e documentos" icone={<Paperclip aria-hidden="true" />}>
-            {s.anexos.length === 0 ? (
-              <Vazio titulo="Nenhuma foto ou documento.">{podeAnexar ? "Envie as fotos do local, cotações e documentos." : undefined}</Vazio>
-            ) : (
-              <ul className="lista-anexos">
-                {s.anexos.map((a) => (
-                  <li key={a.id}>
-                    <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" tabIndex={-1} aria-hidden="true">
-                      {a.mime.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={`/api/anexos/${a.id}`} alt="" className="miniatura" loading="lazy" />
-                      ) : (
-                        <span className="icone-arquivo">{a.nomeOriginal.split(".").pop()?.toUpperCase()}</span>
-                      )}
-                    </a>
-                    <a href={`/api/anexos/${a.id}`} target="_blank" rel="noopener" className="nome-anexo">
-                      {a.nomeOriginal}
-                    </a>
-                    <span className="suave">
-                      {NOMES_TIPO_ANEXO[a.tipo as keyof typeof NOMES_TIPO_ANEXO] ?? a.tipo}, {tamanho(a.tamanho)}
-                      <br />
-                      {a.enviadoPor}, {formatarDataHora(a.criadoEm)}
-                    </span>
-                    {(a.enviadoPorId === ator.id || ehAdmin) && (
-                      <Formulario
-                        acao={apagarAnexo}
-                        botao="Apagar"
-                        variante="linha"
-                        estiloBotao="secundario"
-                        confirmar={`Apagar o anexo "${a.nomeOriginal}"?`}
-                      >
-                        {sid}
-                        <input type="hidden" name="anexoId" value={a.id} />
-                      </Formulario>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {podeAnexar && (
-              <details className="abrir abrir-painel esp-acima-4">
-                <summary>Enviar fotos ou documentos</summary>
-                <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
-                  {sid}
-                  <label>
-                    Tipo
-                    <select name="tipo" defaultValue="FOTO">
-                      {Object.entries(NOMES_TIPO_ANEXO).map(([tipo, nome]) => (
-                        <option key={tipo} value={tipo}>
-                          {nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <CampoArquivos
-                    nome="arquivos"
-                    rotulo="Arquivos"
-                    accept={ACEITA}
-                    obrigatorio
-                    dica="Pode mandar vários de uma vez: fotos, PDF, Word ou Excel, até 15 MB cada."
-                  />
-                </Formulario>
-              </details>
-            )}
-          </Secao>
+          <ContasServico servico={s} />
+          <AnexosServico servico={s} ator={ator} />
         </div>
 
         <aside className="colunas-lado">
-          <Secao titulo="Valores" icone={<Wallet aria-hidden="true" />}>
-            <dl className="pares valores-servico">
-              <dt>Orçamento inicial</dt>
-              <dd>
-                <Valor centavos={s.valorOrcado} />
-              </dd>
-              <dt>Custos aprovados</dt>
-              <dd>
-                <Valor centavos={s.totais.custosAprovados} />
-              </dd>
-              {s.totais.custosPendentes > 0 && (
-                <>
-                  <dt>Custos para aprovar</dt>
-                  <dd className="negativo">
-                    <Valor centavos={s.totais.custosPendentes} />
-                  </dd>
-                </>
-              )}
-              {ehAdmin && s.totais.custoReal > 0 && (
-                <>
-                  <dt>Gasto em contas a pagar</dt>
-                  <dd>
-                    <Valor centavos={s.totais.custoReal} />
-                  </dd>
-                </>
-              )}
-              {ehAdmin && s.valorFinal != null && (
-                <>
-                  <dt className="total">Valor final</dt>
-                  <dd className="total" data-valor="final">
-                    <Valor centavos={s.valorFinal} />
-                  </dd>
-                </>
-              )}
-              {ehAdmin && s.totais.lucro != null && (
-                <>
-                  <dt className="total">Lucro</dt>
-                  <dd className={`total ${s.totais.lucro < 0 ? "negativo" : "positivo"}`} data-valor="lucro">
-                    <Valor centavos={s.totais.lucro} />
-                  </dd>
-                </>
-              )}
-            </dl>
-            {ehAdmin && s.totais.custoEstimado > 0 && (
-              <p className="secao-nota">
-                O lucro ainda é uma estimativa: <Valor centavos={s.totais.custoEstimado} /> em custos aprovados não viraram
-                conta a pagar.
-              </p>
-            )}
-            {ehAdmin && podeNoStatus(s.status, "definirValorFinal") && (
-              <details className="abrir esp-acima-3">
-                <summary>Ajustar valor final</summary>
-                <Formulario acao={ajustarValorFinal} botao="Salvar valor final">
-                  {sid}
-                  <CampoDinheiro nome="valorFinal" rotulo="Valor final a cobrar (R$)" valor={s.valorFinal} />
-                </Formulario>
-              </details>
-            )}
-          </Secao>
+          <ValoresServico servico={s} />
 
           {(podeEditar || podeCancelar) && (
             <Secao titulo="Dados do serviço" icone={<SquarePen aria-hidden="true" />}>
@@ -632,19 +460,7 @@ export default async function FichaServico({
             </Secao>
           )}
 
-          <Secao titulo="Histórico" icone={<History aria-hidden="true" />}>
-            <ol className="historico esp-dentro-acima-3">
-              {s.historico.map((h) => (
-                <li key={h.id}>
-                  <time>{formatarDataHora(h.criadoEm)}</time>
-                  <span>
-                    <strong>{h.usuario}</strong>: {h.acao}
-                  </span>
-                  {h.detalhe && <span className="suave">{h.detalhe}</span>}
-                </li>
-              ))}
-            </ol>
-          </Secao>
+          <HistoricoServico historico={s.historico} />
         </aside>
       </div>
     </>

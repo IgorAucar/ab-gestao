@@ -76,7 +76,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
           {ativosContratos.length === 0 ? (
             <p className="suave">Cadastre um contrato primeiro.</p>
           ) : (
-            <Formulario acao={novoPagamentoFixo} botao="Criar pagamento fixo" limparAoSalvar>
+            <Formulario acao={novoPagamentoFixo} botao="Criar pagamento fixo">
               <div className="campos-2">
                 <label>
                   Contrato

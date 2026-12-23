@@ -30,6 +30,7 @@ services:
     build: { context: ., target: runner }
     restart: unless-stopped
     environment:
+      USAR_CADDY: "1"
       DATABASE_URL: postgresql://ab:${POSTGRES_PASSWORD}@db:5432/ab_gestao?schema=public
       AGENDADOR_INTERNO: "true"
       COOKIE_SECURE: ${COOKIE_SECURE:-true}

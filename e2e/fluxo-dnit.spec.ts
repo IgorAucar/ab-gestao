@@ -2,6 +2,7 @@
 // Neto configura → cria usuários e o DNIT → Bruno registra (com foto) e lança custo
 // → Carol orça → Neto aprova → Bruno registra a autorização → Neto fecha a medição.
 import { expect, test, type Page } from "@playwright/test";
+import { conferirCelular } from "./celular";
 
 // PNG 1x1 válido para simular a foto do local.
 const FOTO = Buffer.from(
@@ -9,7 +10,7 @@ const FOTO = Buffer.from(
   "base64",
 );
 
-const SENHAS = { neto: "senha-do-neto", bruno: "senha-do-bruno", carol: "senha-da-carol" };
+const SENHAS = { neto: "senha-do-neto", bruno: "senha-do-bruno", carol: "senha-da-carol", josy: "senha-da-josy" };
 
 async function entrar(page: Page, email: string, senha: string, nome: string) {
   await page.goto("/login");
@@ -42,6 +43,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
   await test.step("configuração inicial cria o Neto (administrador)", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/configuracao-inicial/);
+    await conferirCelular(page, "configuracao");
     await page.getByLabel("Nome").fill("Neto");
     await page.getByLabel("E-mail").fill("neto@ab.com");
     await page.getByLabel(/^Senha \(mínimo/).fill(SENHAS.neto);
@@ -50,12 +52,13 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.getByRole("heading", { name: "Olá, Neto" })).toBeVisible();
   });
 
-  await test.step("Neto cadastra Bruno e Carol", async () => {
+  await test.step("Neto cadastra Bruno, Carol e Josy", async () => {
     await page.getByRole("link", { name: "Usuários" }).click();
     const novo = page.locator("section", { has: page.getByRole("heading", { name: "Novo usuário" }) });
     for (const [nome, email, perfil, senha] of [
       ["Bruno", "bruno@ab.com", "OPERACIONAL", SENHAS.bruno],
       ["Carol", "carol@ab.com", "ORCAMENTO", SENHAS.carol],
+      ["Josy", "josy@ab.com", "RH", SENHAS.josy],
     ]) {
       await novo.getByLabel("Nome").fill(nome);
       await novo.getByLabel("E-mail").fill(email);
@@ -78,6 +81,7 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.locator(".regua-saldo")).toContainText("R$ 900.000,00");
     urlContrato = page.url();
     await sair(page);
+    await conferirCelular(page, "login");
   });
 
   await test.step("Bruno registra o serviço com foto e lança a cotação", async () => {
@@ -90,6 +94,11 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     // Várias fotos: a segunda escolha soma à primeira, e dá para tirar uma antes de enviar.
     const fotos = page.getByLabel("Fotos do local (opcional)");
     const foto = (name: string) => ({ name, mimeType: "image/png", buffer: FOTO });
+    const longo = "Orcamento_reforma_bloco_A_versao_01.png";
+    await fotos.setInputFiles(foto(longo));
+    await expect(page.getByText(longo, { exact: true })).toBeVisible();
+    await conferirCelular(page, "novo-servico");
+    await page.getByRole("button", { name: "Tirar " + longo }).click();
     await fotos.setInputFiles(foto("local.png"));
     await fotos.setInputFiles([foto("telhado.png"), foto("engano.png")]);
     await expect(page.getByText("3 arquivos escolhidos")).toBeVisible();
@@ -127,11 +136,14 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Carol vê o serviço em 'Aguardando orçamento' e informa o orçamento", async () => {
     await entrar(page, "carol@ab.com", SENHAS.carol, "Carol");
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.getByRole("link", { name: /nº 1\s*Troca de telhado/ }).click();
+    await conferirCelular(page, "orcamento-carol");
     await passo(page).getByLabel("Valor total do orçamento (R$)").fill("7.000,00");
     await passo(page).getByRole("button", { name: "Registrar orçamento" }).click();
     await expect(cabecalho(page)).toContainText("Falta aprovação");
     await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   await test.step("Neto aprova com valor final de R$ 80.000 e vê o lucro", async () => {
@@ -147,11 +159,14 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Bruno registra a autorização da fiscal", async () => {
     await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.goto(urlServico);
+    await conferirCelular(page, "autorizacao-bruno");
     await passo(page).getByLabel(/^Referência/).fill("Ofício 12/2026");
     await passo(page).getByRole("button", { name: "Registrar autorização" }).click();
     await expect(cabecalho(page)).toContainText("Autorizado");
     await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   await test.step("Neto monta e fecha a medição: saldo vai para R$ 820.000", async () => {
@@ -268,6 +283,17 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await sair(page);
   });
 
+  await test.step("Josy consulta os pagamentos pelo celular sem controles de edição", async () => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await entrar(page, "josy@ab.com", SENHAS.josy, "Josy");
+    await page.getByRole("link", { name: "Ver pagamentos da equipe" }).click();
+    await expect(page.locator(".lista-custos")).toContainText("Bruno");
+    await expect(page.locator("main form, main a[href*='/contas']")).toHaveCount(0);
+    await conferirCelular(page, "equipe-josy");
+    await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+  });
+
   await test.step("Etapa 3: Neto cadastra o WhatsApp e testa os avisos (modo de teste)", async () => {
     await entrar(page, "neto@ab.com", SENHAS.neto, "Neto");
     await page.getByRole("link", { name: "Usuários", exact: true }).click();
@@ -288,5 +314,79 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.getByRole("button", { name: "Verificar e mandar avisos agora" }).click();
     await expect(page.getByText(/Verificado|simulado/).first()).toBeVisible();
     await page.screenshot({ path: "test-results/telas/whatsapp.png", fullPage: true });
+  });
+
+  await test.step("Telas com dados em 375 px", async () => {
+    const telas = {
+      inicio: "/", usuarios: "/usuarios", equipe: "/equipe", lembretes: "/lembretes",
+      whatsapp: "/whatsapp", "novo-contrato": "/contratos/novo", contrato: urlContrato,
+      editar: urlContrato + "/editar", painel: urlContrato + "/painel",
+      contas: urlContrato + "/contas", servico: urlServico, medicao: urlMedicao,
+    };
+    for (const [nome, url] of Object.entries(telas)) {
+      await page.goto(url);
+      expect(new URL(page.url()).pathname).toBe(new URL(url, page.url()).pathname);
+      await conferirCelular(page, nome);
+      const formularios = page.locator("main details:not([open])");
+      if (await formularios.count()) {
+        await formularios.evaluateAll((itens) => itens.forEach((item) => item.setAttribute("open", "")));
+        await conferirCelular(page, nome + "-aberto");
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.locator(".abas-mais > summary").click();
+    await conferirCelular(page, "menu");
+  });
+
+  await test.step("Nomes compridos, milhões e espaço reduzido pelo teclado", async () => {
+    await page.goto("/contratos/novo");
+    const nome = "Reforma-" + "A".repeat(72);
+    await page.getByLabel("Nome do contrato").fill(nome);
+    await page.getByLabel("Órgão / cliente").fill("Prefeitura");
+    await page.getByLabel("Limite do contrato (R$)").fill("987.654.321,00");
+    await page.getByLabel("Prazo (meses)").fill("20");
+    await page.getByRole("button", { name: "Criar contrato" }).click();
+    await expect(page.locator(".regua-saldo")).toContainText("987.654.321,00");
+    await conferirCelular(page, "contrato-longo");
+    await page.getByRole("link", { name: "Novo serviço" }).first().click();
+    await page.getByLabel("O que é o serviço").fill("Instalação-" + "B".repeat(70));
+    const local = page.getByLabel("Local", { exact: true });
+    await local.fill("Prédio central");
+    await page.setViewportSize({ width: 375, height: 340 });
+    await local.focus();
+    await local.scrollIntoViewIfNeeded();
+    await expect.poll(() => local.evaluate((campo) => {
+      const r = campo.getBoundingClientRect();
+      const barra = document.querySelector(".abas-movel")!.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= barra.top;
+    }), { timeout: 2000 }).toBe(true);
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.getByText("Serviço registrado.")).toBeVisible();
+    await conferirCelular(page, "servico-longo");
+    await page.goto("/");
+    await conferirCelular(page, "inicio-milhoes");
+  });
+
+  await test.step("Erro no registro mantém o que foi digitado; foto ruim não impede o serviço", async () => {
+    await page.goto(urlContrato + "/servicos/novo");
+    const titulo = page.getByLabel("O que é o serviço");
+    const local = page.getByLabel("Local", { exact: true });
+    await titulo.fill("Troca de porta");
+    await local.fill("   "); // passa pelo navegador, mas o servidor recusa
+    await page.getByLabel("Fotos do local (opcional)").setInputFiles([
+      { name: "boa.png", mimeType: "image/png", buffer: FOTO },
+      { name: "ruim.jpg", mimeType: "image/jpeg", buffer: FOTO },
+    ]);
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.locator("main .aviso-erro")).toBeVisible();
+    await expect(titulo).toHaveValue("Troca de porta");
+    await expect(page.getByText("2 arquivos escolhidos")).toBeVisible();
+
+    await local.fill("Bloco B");
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.getByText("Serviço registrado.")).toBeVisible();
+    await expect(page.locator(".avisos-topo .aviso-erro")).toContainText("ruim.jpg");
+    await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText(["boa.png"]);
+    await conferirCelular(page, "servico-foto-recusada");
   });
 });

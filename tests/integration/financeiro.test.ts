@@ -203,12 +203,19 @@ describe.skipIf(!temBanco)("financeiro (integração)", () => {
 
     it("avisos: RH vê os pagamentos da equipe; cada pessoa vê só o seu", async () => {
       // As do mês passado ainda não foram pagas, então estão atrasadas.
+      // Confere as contas no banco sem exigir dados administrativos no lembrete.
+      const contasVisiveis = async (ator: Ator) => {
+        const itens = (await lembretes(ator)).flatMap((g) => g.itens);
+        const contas = await prisma.despesa.findMany({ where: { id: { in: itens.map((i) => i.id) } } });
+        expect(contas).toHaveLength(itens.length);
+        return contas;
+      };
       const pessoas = async (ator: Ator) =>
-        new Set((await lembretes(ator)).flatMap((g) => g.itens).filter((i) => i.competencia === MES_PASSADO).map((i) => i.favorecido));
+        new Set((await contasVisiveis(ator)).filter((i) => i.competencia === MES_PASSADO).map((i) => i.favorecido));
       expect(await pessoas(josy)).toEqual(new Set(["Bruno", "Carol", "Josy"]));
       expect(await pessoas(carol)).toEqual(new Set(["Carol"]));
       expect(await pessoas(bruno)).toEqual(new Set(["Bruno"]));
-      const daJosy = (await lembretes(josy)).flatMap((g) => g.itens);
+      const daJosy = await contasVisiveis(josy);
       expect(daJosy.every((i) => i.pagamentoFixoId !== null)).toBe(true); // RH não vê gasolina, boletos...
     });
 

@@ -30,7 +30,7 @@ export function CamposConta({
       </label>
       <label>
         Descrição
-        <input name="descricao" defaultValue={conta?.descricao} placeholder="Ex.: boleto da loja X" required />
+        <textarea name="descricao" rows={2} defaultValue={conta?.descricao} placeholder="Ex.: boleto da loja X" required />
       </label>
       <label>
         Para quem

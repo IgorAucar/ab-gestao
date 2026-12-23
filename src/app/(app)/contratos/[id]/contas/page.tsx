@@ -106,7 +106,7 @@ export default async function ContasAPagar({
 
       <details id="lancar" className="abrir abrir-painel esp-abaixo-8" open={todas.length === 0 || Boolean(busca.lancar)}>
         <summary>Lançar conta a pagar</summary>
-        <Formulario acao={novaConta} botao="Lançar conta" limparAoSalvar>
+        <Formulario acao={novaConta} botao="Lançar conta">
           <input type="hidden" name="contratoId" value={id} />
           <CamposConta servicos={opcoesServico} vencimentoPadrao={somarDias(hoje, 7)} />
           <CampoArquivos nome="boleto" rotulo="Boleto ou nota da compra (opcional)" accept={ACEITA} />
@@ -214,7 +214,7 @@ export default async function ContasAPagar({
                     )}
                     <details className="abrir">
                       <summary>Enviar boleto ou comprovante</summary>
-                      <Formulario acao={anexarNaConta} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
+                      <Formulario acao={anexarNaConta} botao="Enviar arquivos" enviando="Enviando…">
                         <input type="hidden" name="despesaId" value={d.id} />
                         <label>
                           Tipo

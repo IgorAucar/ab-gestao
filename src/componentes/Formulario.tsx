@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { EstadoForm } from "@/lib/acoes";
 import { avisar } from "./Avisos";
 
@@ -11,7 +10,6 @@ type Props = {
   botao: string;
   /** Texto de confirmação antes de enviar (ações que não têm volta). */
   confirmar?: string;
-  limparAoSalvar?: boolean;
   /** "linha": botão pequeno ao lado de um item (aprovar, retirar...). */
   variante?: "padrao" | "linha";
   estiloBotao?: "primario" | "secundario" | "perigo";
@@ -19,8 +17,13 @@ type Props = {
   enviando?: string;
 };
 
-function BotaoEnviar({ texto, estilo, pequeno, enviando }: { texto: string; estilo: string; pequeno: boolean; enviando: string }) {
-  const { pending } = useFormStatus();
+function BotaoEnviar({ texto, estilo, pequeno, enviando, pending }: {
+  texto: string;
+  estilo: string;
+  pequeno: boolean;
+  enviando: string;
+  pending: boolean;
+}) {
   return (
     <button
       type="submit"
@@ -39,14 +42,13 @@ export function Formulario({
   children,
   botao,
   confirmar,
-  limparAoSalvar,
   variante = "padrao",
   estiloBotao = "primario",
   enviando = "Salvando…",
 }: Props) {
   // A confirmação vai para o aviso fixo: o formulário pode sumir da tela depois
   // de salvar (conta paga, custo aprovado...), e o aviso continua visível.
-  const [estado, enviar] = useActionState(async (anterior: EstadoForm, form: FormData) => {
+  const [estado, enviar, pending] = useActionState(async (anterior: EstadoForm, form: FormData) => {
     const resultado = await acao(anterior, form);
     if (resultado?.ok) avisar(resultado.ok);
     return resultado;
@@ -54,8 +56,8 @@ export function Formulario({
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (estado?.ok && limparAoSalvar) ref.current?.reset();
-  }, [estado, limparAoSalvar]);
+    if (estado?.ok) ref.current?.reset();
+  }, [estado]);
 
   return (
     <form
@@ -63,11 +65,16 @@ export function Formulario({
       action={enviar}
       className={variante === "linha" ? "formulario-linha" : "formulario"}
       onSubmit={(e) => {
-        if (confirmar && !window.confirm(confirmar)) e.preventDefault();
+        // O React limpa o formulário depois de toda ação, até quando dá erro.
+        // Enviando por aqui, o que foi digitado só some quando salva.
+        e.preventDefault();
+        if (confirmar && !window.confirm(confirmar)) return;
+        const form = new FormData(e.currentTarget);
+        startTransition(() => enviar(form));
       }}
     >
       {children}
-      <BotaoEnviar texto={botao} estilo={estiloBotao} pequeno={variante === "linha"} enviando={enviando} />
+      <BotaoEnviar texto={botao} estilo={estiloBotao} pequeno={variante === "linha"} enviando={enviando} pending={pending} />
       {estado?.erro && <p className="aviso aviso-erro" role="alert">{estado.erro}</p>}
     </form>
   );

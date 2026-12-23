@@ -107,7 +107,7 @@ export default async function Usuarios() {
             <h2 id="novo-usuario" className="esp-abaixo-4">
               Novo usuário
             </h2>
-            <Formulario acao={novoUsuario} botao="Criar usuário" limparAoSalvar enviando="Criando…">
+            <Formulario acao={novoUsuario} botao="Criar usuário" enviando="Criando…">
               <label>
                 Nome
                 <input name="nome" required />

@@ -1719,9 +1719,7 @@ input[type="checkbox"] {
 }
 
 .arquivos-nome span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .arquivos-nome small {
@@ -3232,6 +3230,7 @@ svg.seta {
   }
 
   .barra-movel .marca-ab {
+    min-height: var(--controle-altura);
     padding: 0;
   }
 
@@ -3588,5 +3587,41 @@ svg.seta {
 @media (max-width: 30rem) {
   .so-computador {
     display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  html {
+    scroll-padding-bottom: calc(var(--abas-altura) + var(--esp-4) + env(safe-area-inset-bottom));
+  }
+
+  .conteudo,
+  .abas-mais-painel {
+    overflow-wrap: anywhere;
+  }
+
+  .cabecalho-texto,
+  .contratos-grade,
+  .linha > span {
+    min-width: 0;
+  }
+
+  .trilha {
+    align-items: center;
+  }
+
+  .trilha a,
+  .vazio p a,
+  a.pequeno,
+  a.nome-anexo,
+  a.linha-titulo,
+  .tabela td a,
+  .passo > p a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--controle-altura);
+    min-height: var(--controle-altura);
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 }

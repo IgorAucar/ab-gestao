@@ -1,5 +1,6 @@
 // Login, sessões e primeiro acesso. Não depende do Next: testável com o banco.
 import { createHash, randomBytes } from "node:crypto";
+import { isIPv6 } from "node:net";
 import type { Papel } from "@/dominio/permissoes";
 import { ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
@@ -17,10 +18,58 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function autenticar(email: string, senha: string): Promise<UsuarioSessao | null> {
+// Reserva antes de conferir a senha para que pedidos simultâneos respeitem o limite.
+// Ao atingir o limite, conta 15 minutos completos sem prolongar a cada recusa.
+async function reservarTentativa(chave: string, limite: number) {
+  const alteradas = await prisma.$executeRaw`
+    INSERT INTO limites_login (chave, falhas, "expiraEm")
+    VALUES (${chave}, 1, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '15 minutes')
+    ON CONFLICT (chave) DO UPDATE SET
+      falhas = limites_login.falhas + 1,
+      "expiraEm" = CASE WHEN limites_login.falhas + 1 = ${limite}
+        THEN EXCLUDED."expiraEm" ELSE limites_login."expiraEm" END
+    WHERE limites_login.falhas < ${limite}`;
+  if (!alteradas) console.warn("Login recusado pelo limite de tentativas por", chave.startsWith("ip:") ? "origem" : "conta");
+  return alteradas > 0;
+}
+
+// Uma conexão IPv6 recebe uma rede inteira (/64): trocar o final não é outro lugar.
+function lugarDe(origem: string): string {
+  const ip = origem.split("%")[0];
+  if (!isIPv6(ip) || ip.includes(".")) return origem;
+  const [inicio, fim] = ip.split("::");
+  const partes = inicio ? inicio.split(":") : [];
+  if (fim !== undefined) {
+    const depois = fim ? fim.split(":") : [];
+    while (partes.length + depois.length < 8) partes.push("0");
+    partes.push(...depois);
+  }
+  return partes.slice(0, 4).map((p) => parseInt(p, 16).toString(16)).join(":");
+}
+
+async function devolverTentativa(chave: string) {
+  await prisma.limiteLogin.updateMany({ where: { chave, falhas: { gt: 0 } }, data: { falhas: { decrement: 1 } } });
+}
+
+/**
+ * Três limites em 15 minutos: 5 erros na conta a partir do mesmo lugar, 30 do
+ * mesmo lugar em qualquer conta e 50 na conta somando todos os lugares. O último
+ * é alto de propósito: errar a senha de alguém não pode trancar o dono para fora.
+ */
+export async function autenticar(email: string, senha: string, origem?: string): Promise<UsuarioSessao | null> {
+  await prisma.$executeRaw`DELETE FROM limites_login WHERE "expiraEm" <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')`;
+  const ip = origem ? "ip:" + hashToken(lugarDe(origem)) : null;
+  if (ip && !(await reservarTentativa(ip, 30))) return null;
   const usuario = await prisma.usuario.findUnique({ where: { email: normalizarEmail(email) } });
   if (!usuario || !usuario.ativo) return null;
+  const conta = "conta:" + usuario.id;
+  const chave = `${conta}:${ip ?? "sem-origem"}`;
+  if (!(await reservarTentativa(chave, 5))) return null;
+  if (!(await reservarTentativa(conta, 50))) return null;
   if (!(await conferirSenha(senha, usuario.senhaHash))) return null;
+  await prisma.limiteLogin.deleteMany({ where: { chave } });
+  await devolverTentativa(conta);
+  if (ip) await devolverTentativa(ip);
   return { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel };
 }
 
