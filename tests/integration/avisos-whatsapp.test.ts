@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import type { CanalWhatsapp, Envio, ResultadoEnvio } from "@/lib/whatsapp";
 import { enviarTesteWhatsapp, executarAvisosWhatsapp, listarAvisos, MAX_TENTATIVAS, statusWhatsapp } from "@/nucleo/avisos-whatsapp";
 import { criarContrato } from "@/nucleo/contratos";
-import { criarDespesa, pagarDespesa } from "@/nucleo/despesas";
+import { criarDespesa, editarDespesa, pagarDespesa } from "@/nucleo/despesas";
 import { alterarUsuario } from "@/nucleo/usuarios";
 import { criarUsuarioTeste, limparTudo, temBanco } from "./apoio";
 
@@ -113,6 +113,37 @@ describe.skipIf(!temBanco)("avisos no WhatsApp (integração)", () => {
     // Configuração corrigida: uma conta nova sai normalmente.
     const lista = await listarAvisos(neto);
     expect(lista[0]).toMatchObject({ conta: "com erro", status: "ERRO", para: "neto" });
+  });
+
+  it("avisa novamente após mudar o vencimento e mantém a data do aviso anterior", async () => {
+    const dados = { categoria: "BOLETO", descricao: "Prorrogada", valorCentavos: 10000, vencimento: "2027-05-10" };
+    const conta = await criarDespesa(neto, contratoId, dados);
+    const canal = canalFalso();
+    await executarAvisosWhatsapp({ hoje: "2027-05-03", canal });
+    await editarDespesa(neto, conta.id, { ...dados, vencimento: "2027-05-30" });
+    await executarAvisosWhatsapp({ hoje: "2027-05-23", canal });
+    await executarAvisosWhatsapp({ hoje: "2027-05-23", canal });
+    expect(canal.envios).toHaveLength(2);
+    expect(canal.envios[1].parametros[3]).toContain("30/05/2027");
+    const avisos = (await listarAvisos(neto)).filter((a) => a.conta === dados.descricao);
+    expect(avisos.map((a) => a.vencimento).sort()).toEqual(["2027-05-10", "2027-05-30"]);
+  });
+
+  it("recupera uma reserva interrompida uma só vez, mesmo com duas rodadas", async () => {
+    const conta = await criarDespesa(neto, contratoId, {
+      categoria: "BOLETO", descricao: "Interrompida", valorCentavos: 500, vencimento: "2027-06-10",
+    });
+    const hoje = "2027-06-03";
+    const canal = canalFalso();
+    const interrompido = { ...canal, async enviar(): Promise<never> { throw new Error("Interrupção"); } };
+    await expect(executarAvisosWhatsapp({ hoje, canal: interrompido })).rejects.toThrow("Interrupção");
+    await executarAvisosWhatsapp({ hoje, canal });
+    expect(canal.envios).toHaveLength(0);
+    const where = { despesaId: conta.id };
+    await prisma.avisoWhatsapp.updateMany({ where, data: { alteradoEm: new Date(Date.now() - 3600000) } });
+    await Promise.all([executarAvisosWhatsapp({ hoje, canal }), executarAvisosWhatsapp({ hoje, canal })]);
+    expect(canal.envios).toHaveLength(1);
+    expect(await prisma.avisoWhatsapp.findFirst({ where })).toMatchObject({ status: "ENVIADO", tentativas: 2 });
   });
 
   it("sem ninguém para receber, a rotina não faz nada", async () => {

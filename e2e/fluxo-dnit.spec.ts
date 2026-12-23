@@ -10,7 +10,7 @@ const FOTO = Buffer.from(
   "base64",
 );
 
-const SENHAS = { neto: "senha-do-neto", bruno: "senha-do-bruno", carol: "senha-da-carol" };
+const SENHAS = { neto: "senha-do-neto", bruno: "senha-do-bruno", carol: "senha-da-carol", josy: "senha-da-josy" };
 
 async function entrar(page: Page, email: string, senha: string, nome: string) {
   await page.goto("/login");
@@ -52,12 +52,13 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await expect(page.getByRole("heading", { name: "Olá, Neto" })).toBeVisible();
   });
 
-  await test.step("Neto cadastra Bruno e Carol", async () => {
+  await test.step("Neto cadastra Bruno, Carol e Josy", async () => {
     await page.getByRole("link", { name: "Usuários" }).click();
     const novo = page.locator("section", { has: page.getByRole("heading", { name: "Novo usuário" }) });
     for (const [nome, email, perfil, senha] of [
       ["Bruno", "bruno@ab.com", "OPERACIONAL", SENHAS.bruno],
       ["Carol", "carol@ab.com", "ORCAMENTO", SENHAS.carol],
+      ["Josy", "josy@ab.com", "RH", SENHAS.josy],
     ]) {
       await novo.getByLabel("Nome").fill(nome);
       await novo.getByLabel("E-mail").fill(email);
@@ -135,11 +136,14 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Carol vê o serviço em 'Aguardando orçamento' e informa o orçamento", async () => {
     await entrar(page, "carol@ab.com", SENHAS.carol, "Carol");
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.getByRole("link", { name: /nº 1\s*Troca de telhado/ }).click();
+    await conferirCelular(page, "orcamento-carol");
     await passo(page).getByLabel("Valor total do orçamento (R$)").fill("7.000,00");
     await passo(page).getByRole("button", { name: "Registrar orçamento" }).click();
     await expect(cabecalho(page)).toContainText("Falta aprovação");
     await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   await test.step("Neto aprova com valor final de R$ 80.000 e vê o lucro", async () => {
@@ -155,11 +159,14 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
 
   await test.step("Bruno registra a autorização da fiscal", async () => {
     await entrar(page, "bruno@ab.com", SENHAS.bruno, "Bruno");
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.goto(urlServico);
+    await conferirCelular(page, "autorizacao-bruno");
     await passo(page).getByLabel(/^Referência/).fill("Ofício 12/2026");
     await passo(page).getByRole("button", { name: "Registrar autorização" }).click();
     await expect(cabecalho(page)).toContainText("Autorizado");
     await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   await test.step("Neto monta e fecha a medição: saldo vai para R$ 820.000", async () => {
@@ -274,6 +281,17 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     const pdf = await page.request.get(urlContrato.replace("/contratos/", "/api/contratos/") + "/painel-pdf");
     expect(pdf.status()).toBe(404);
     await sair(page);
+  });
+
+  await test.step("Josy consulta os pagamentos pelo celular sem controles de edição", async () => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await entrar(page, "josy@ab.com", SENHAS.josy, "Josy");
+    await page.getByRole("link", { name: "Ver pagamentos da equipe" }).click();
+    await expect(page.locator(".lista-custos")).toContainText("Bruno");
+    await expect(page.locator("main form, main a[href*='/contas']")).toHaveCount(0);
+    await conferirCelular(page, "equipe-josy");
+    await sair(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   await test.step("Etapa 3: Neto cadastra o WhatsApp e testa os avisos (modo de teste)", async () => {
