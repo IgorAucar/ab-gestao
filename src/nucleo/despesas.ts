@@ -254,5 +254,3 @@ export async function obterDespesa(ator: Ator, id: string): Promise<DespesaDTO> 
   if (!d) throw new ErroNaoEncontrado("Conta");
   return paraDTO(d);
 }
-
-export { incluir as incluirDespesa };

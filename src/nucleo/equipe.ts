@@ -6,11 +6,11 @@ import { NOMES_REGRA, somarMeses, vencimentoDaRegra } from "@/dominio/calendario
 import type { Situacao } from "@/dominio/financeiro";
 import { nomeReferencia, validarReferencia } from "@/dominio/medicao";
 import { exigir, type Ator } from "@/dominio/permissoes";
-import { centavosOuNulo, centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
+import { centavosParaDecimalTexto, decimalParaCentavos } from "@/lib/dinheiro";
 import { hojeManaus, mesAtualManaus } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
-import { datasDaConta } from "./dados-conta";
+import { datasDaConta, valorDaConta } from "./dados-conta";
 
 const REGRAS: RegraVencimento[] = ["QUINTO_DIA_UTIL", "DIA_20"];
 
@@ -204,7 +204,7 @@ export async function listarEquipe(ator: Ator): Promise<FixoDTO[]> {
       id: d.id,
       competencia: d.competencia ?? "",
       ...datasDaConta(d, hoje),
-      valor: centavosOuNulo(d.valor) ?? 0,
+      valor: valorDaConta(d),
       ajustadoManualmente: d.ajustadoManualmente,
     })),
   }));

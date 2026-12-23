@@ -7,10 +7,14 @@ export function ListaLembretes({
   grupos,
   comLinks,
   mostrarContrato = true,
+  paginaPorGrupo = {},
+  porPagina = 50,
 }: {
   grupos: GrupoLembretes[];
   comLinks: boolean;
   mostrarContrato?: boolean;
+  paginaPorGrupo?: Record<string, string | string[] | undefined>;
+  porPagina?: number;
 }) {
   if (grupos.length === 0) {
     return (
@@ -23,13 +27,17 @@ export function ListaLembretes({
     <>
       {grupos.map((g) => {
         const cor = COR_SITUACAO[g.situacao];
+        const paginas = Math.ceil(g.itens.length / porPagina);
+        const atual = Math.min(paginas, Math.max(1, Math.floor(Number(paginaPorGrupo[g.situacao])) || 1));
+        const inicio = (atual - 1) * porPagina;
+        const link = (pagina: number) => `/lembretes?${g.situacao}=${pagina}#${g.situacao}`;
         return (
-          <div key={g.situacao} className="grupo">
+          <div key={g.situacao} id={g.situacao} className="grupo">
             <h3 className="grupo-titulo">
               <Contagem cor={cor} n={g.itens.length} /> {g.titulo}
             </h3>
             <ul className="lista">
-              {g.itens.map((i) => {
+              {g.itens.slice(inicio, inicio + porPagina).map((i) => {
                 const titulo = <span className="linha-titulo">{i.descricao}</span>;
                 const conteudo = (
                   <>
@@ -60,6 +68,13 @@ export function ListaLembretes({
                 );
               })}
             </ul>
+            {paginas > 1 && (
+              <nav className="acoes-linha" aria-label={g.titulo}>
+                {atual > 1 && <Link className="botao botao-secundario" href={link(atual - 1)}>Anterior</Link>}
+                <span>{atual} de {paginas}</span>
+                {atual < paginas && <Link className="botao botao-secundario" href={link(atual + 1)}>Próxima</Link>}
+              </nav>
+            )}
           </div>
         );
       })}

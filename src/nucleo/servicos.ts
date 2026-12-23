@@ -81,9 +81,15 @@ function lerData(texto: string, oQue: string): Date {
 async function moverContaDoCusto(tx: Tx, antigoId: string, novo: { id: string; valor: Prisma.Decimal | string }) {
   const conta = await tx.despesa.findUnique({ where: { itemCustoId: antigoId } });
   if (!conta) return;
-  await tx.despesa.update({
-    where: { id: conta.id },
-    data: { itemCustoId: novo.id, ...(conta.pagoEm ? {} : { valor: novo.valor }) },
+  await tx.despesa.update({ where: { id: conta.id }, data: { itemCustoId: novo.id } });
+  await tx.despesa.updateMany({ where: { id: conta.id, pagoEm: null }, data: { valor: novo.valor } });
+}
+
+async function desativarCusto(tx: Tx, id: string) {
+  await tx.itemCusto.update({ where: { id }, data: { ativo: false } });
+  await tx.itemCusto.updateMany({
+    where: { substituiId: id, ativo: true, aprovado: false },
+    data: { ativo: false },
   });
 }
 
@@ -94,9 +100,15 @@ async function aprovarPendentes(tx: Tx, servicoId: string, ids?: string[]) {
   });
   const agora = new Date();
   for (const item of pendentes) {
+    if (item.substituiId) {
+      const original = await tx.itemCusto.findFirst({
+        where: { id: item.substituiId, servicoId, ativo: true, aprovado: true },
+      });
+      if (!original) throw new ErroRegra("O custo original já foi alterado ou retirado. Atualize a página.");
+    }
     await tx.itemCusto.update({ where: { id: item.id }, data: { aprovado: true, aprovadoEm: agora } });
     if (item.substituiId) {
-      await tx.itemCusto.updateMany({ where: { id: item.substituiId }, data: { ativo: false } });
+      await desativarCusto(tx, item.substituiId);
       await moverContaDoCusto(tx, item.substituiId, item);
     }
   }
@@ -308,7 +320,7 @@ export async function alterarCusto(ator: Ator, itemId: string, dados: DadosCusto
     }
 
     if (ehAdmin) {
-      await tx.itemCusto.update({ where: { id: itemId }, data: { ativo: false } });
+      await desativarCusto(tx, itemId);
       await registrarHistorico(tx, item.servicoId, ator.id, "Custo alterado", detalhe);
       const novo = await tx.itemCusto.create({
         data: { ...data, servicoId: item.servicoId, substituiId: itemId, aprovado: true, aprovadoEm: new Date() },
@@ -333,13 +345,14 @@ export async function aprovarCusto(ator: Ator, itemId: string) {
     if (item.aprovado) throw new ErroRegra("Este custo já está aprovado.");
     const servico = await travarServico(tx, item.servicoId);
     exigirStatus(servico.status, "custos");
-    await aprovarPendentes(tx, item.servicoId, [itemId]);
+    const [aprovado] = await aprovarPendentes(tx, item.servicoId, [itemId]);
+    if (!aprovado) throw new ErroRegra("O custo já mudou. Atualize a página.");
     await registrarHistorico(
       tx,
       item.servicoId,
       ator.id,
       item.substituiId ? "Mudança de custo aprovada" : "Custo aprovado",
-      `${item.descricao}: ${formatarCentavos(decimalParaCentavos(item.valor))}`,
+      `${aprovado.descricao}: ${formatarCentavos(decimalParaCentavos(aprovado.valor))}`,
     );
   });
 }
@@ -348,16 +361,18 @@ export async function aprovarCusto(ator: Ator, itemId: string) {
 export async function removerCusto(ator: Ator, itemId: string) {
   exigir(ator, "servicos.custos");
   return prisma.$transaction(async (tx) => {
+    const antes = await tx.itemCusto.findUnique({ where: { id: itemId } });
+    if (!antes) throw new ErroNaoEncontrado("Custo");
+    const servico = await travarServico(tx, antes.servicoId);
     const item = await tx.itemCusto.findUnique({ where: { id: itemId } });
     if (!item || !item.ativo) throw new ErroNaoEncontrado("Custo");
-    const servico = await travarServico(tx, item.servicoId);
     exigirStatus(servico.status, "custos");
     const detalhe = `${item.descricao}: ${formatarCentavos(decimalParaCentavos(item.valor))}`;
     if (item.aprovado) {
       if (!pode(ator.papel, "servicos.aprovar")) {
         throw new ErroPermissao("Só o administrador pode retirar um custo já aprovado.");
       }
-      await tx.itemCusto.update({ where: { id: itemId }, data: { ativo: false } });
+      await desativarCusto(tx, itemId);
     } else {
       await tx.itemCusto.delete({ where: { id: itemId } });
     }

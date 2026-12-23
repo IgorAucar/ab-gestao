@@ -9,10 +9,18 @@ import type { Situacao } from "@/dominio/financeiro";
 import { pode, type Ator } from "@/dominio/permissoes";
 import { hojeManaus } from "@/lib/datas";
 import { prisma } from "@/lib/prisma";
-import { incluirDespesa, paraDTO, type DespesaDTO } from "./despesas";
+import { decimalParaCentavos } from "@/lib/dinheiro";
+import { datasDaConta } from "./dados-conta";
 import { garantirPagamentosFixos } from "./equipe";
 
-export type Lembrete = DespesaDTO & { contrato: { id: string; nome: string } };
+export type Lembrete = {
+  id: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  situacao: Situacao;
+  contrato: { id: string; nome: string };
+};
 export type GrupoLembretes = { situacao: Situacao; titulo: string; itens: Lembrete[] };
 
 const ORDEM: Situacao[] = ["ATRASADA", "VENCE_HOJE", "VENCE_AMANHA", "VENCE_7_DIAS"];
@@ -27,29 +35,29 @@ const TITULOS: Record<Situacao, string> = {
   PAGA: "Já pagos",
 };
 
-function escopo(ator: Ator): Prisma.DespesaWhereInput | null {
+function escopo(ator: Ator): Prisma.DespesaWhereInput {
   if (pode(ator.papel, "financeiro.gerenciar")) return {};
   if (pode(ator.papel, "equipe.ver")) return { pagamentoFixoId: { not: null } };
   return { pagamentoFixo: { usuarioId: ator.id } };
 }
 
-async function buscar(ator: Ator) {
-  const filtro = escopo(ator);
-  if (!filtro) return [];
-  await garantirPagamentosFixos();
-  const hoje = hojeManaus();
+function filtro(ator: Ator, hoje: string): Prisma.DespesaWhereInput {
   const limite = new Date(`${somarDias(hoje, 7)}T00:00:00Z`);
-  const despesas = await prisma.despesa.findMany({
-    where: { ...filtro, pagoEm: null, vencimento: { lte: limite }, contrato: { ativo: true } },
-    include: { ...incluirDespesa, contrato: { select: { id: true, nome: true } } },
-    orderBy: [{ vencimento: "asc" }, { criadoEm: "asc" }],
-    take: 200,
-  });
-  return despesas.map((d) => ({ ...paraDTO(d, hoje), contrato: d.contrato }));
+  return { ...escopo(ator), pagoEm: null, vencimento: { lte: limite }, contrato: { ativo: true } };
 }
 
 export async function lembretes(ator: Ator): Promise<GrupoLembretes[]> {
-  const itens = await buscar(ator);
+  await garantirPagamentosFixos();
+  const hoje = hojeManaus();
+  const despesas = await prisma.despesa.findMany({
+    where: filtro(ator, hoje),
+    select: { id: true, descricao: true, valor: true, vencimento: true, contrato: { select: { id: true, nome: true } } },
+    orderBy: [{ vencimento: "asc" }, { criadoEm: "asc" }, { id: "asc" }],
+  });
+  const itens = despesas.map((d) => {
+    const { vencimento, situacao } = datasDaConta({ vencimento: d.vencimento, pagoEm: null }, hoje);
+    return { ...d, vencimento, situacao, valor: decimalParaCentavos(d.valor) };
+  });
   return ORDEM.map((situacao) => ({
     situacao,
     titulo: TITULOS[situacao],
@@ -58,6 +66,12 @@ export async function lembretes(ator: Ator): Promise<GrupoLembretes[]> {
 }
 
 export async function contarLembretes(ator: Ator): Promise<{ total: number; atrasadas: number }> {
-  const itens = await buscar(ator);
-  return { total: itens.length, atrasadas: itens.filter((i) => i.situacao === "ATRASADA").length };
+  await garantirPagamentosFixos();
+  const hoje = hojeManaus();
+  const where = filtro(ator, hoje);
+  const [total, atrasadas] = await prisma.$transaction([
+    prisma.despesa.count({ where }),
+    prisma.despesa.count({ where: { ...where, vencimento: { lt: new Date(hoje) } } }),
+  ]);
+  return { total, atrasadas };
 }

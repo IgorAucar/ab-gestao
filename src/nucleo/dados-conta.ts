@@ -4,9 +4,12 @@ import { dataDoBanco } from "@/dominio/periodo";
 import { decimalParaCentavos } from "@/lib/dinheiro";
 
 /** Para o custo do serviço, vale o pago quando disponível e o previsto enquanto a conta está aberta. */
+export function valorDaConta(d: Pick<Despesa, "valor" | "valorPago" | "pagoEm">) {
+  return decimalParaCentavos(d.pagoEm && d.valorPago ? d.valorPago : d.valor);
+}
+
 export function custoDaConta(d: Pick<Despesa, "valor" | "valorPago" | "pagoEm" | "itemCustoId">) {
-  const valor = d.pagoEm && d.valorPago ? d.valorPago : d.valor;
-  return { valor: decimalParaCentavos(valor), itemCustoId: d.itemCustoId };
+  return { valor: valorDaConta(d), itemCustoId: d.itemCustoId };
 }
 
 export function datasDaConta(d: Pick<Despesa, "vencimento" | "pagoEm">, hoje: string) {
