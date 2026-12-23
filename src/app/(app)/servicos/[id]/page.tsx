@@ -121,13 +121,9 @@ export default async function FichaServico({
   const podeAnexar = pode(ator.papel, "servicos.anexar") && s.status !== "CANCELADO";
   const podeEditar = pode(ator.papel, "servicos.registrar") && podeNoStatus(s.status, "editar");
   const podeCancelar = pode(ator.papel, "servicos.cancelar") && podeNoStatus(s.status, "cancelar");
-  const linkMedicao =
-    s.medicao &&
-    (ehAdmin ? (
-      <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link>
-    ) : (
-      nomeReferencia(s.medicao.referencia)
-    ));
+  const linkMedicao = ehAdmin && s.medicao && (
+    <Link href={`/medicoes/${s.medicao.id}`}>{nomeReferencia(s.medicao.referencia)}</Link>
+  );
 
   // Quem age agora? Se for a pessoa logada, o bloco ganha destaque.
   const temAcaoAqui =
@@ -268,11 +264,11 @@ export default async function FichaServico({
 
             {s.status === "AUTORIZADO" && (
               <>
-                <h2>{s.medicao ? "Já está na medição" : "Pronto para cobrar"}</h2>
+                <h2>{!ehAdmin ? "Autorização registrada" : s.medicao ? "Já está na medição" : "Pronto para cobrar"}</h2>
                 <p>
                   Autorizado pela fiscal em {s.autorizacaoData ? formatarData(s.autorizacaoData, true) : "—"}
                   {s.autorizacaoReferencia ? ` (${s.autorizacaoReferencia})` : ""}.{" "}
-                  {s.medicao ? <>Entra na cobrança de {linkMedicao} quando a medição for fechada.</> : ehAdmin ? "Inclua na medição do mês." : "Agora o administrador inclui na medição do mês."}
+                  {ehAdmin && (s.medicao ? <>Entra na cobrança de {linkMedicao} quando a medição for fechada.</> : "Inclua na medição do mês.")}
                 </p>
                 {podeIncluir &&
                   (medicaoAberta ? (
@@ -295,10 +291,10 @@ export default async function FichaServico({
               </>
             )}
 
-            {s.status === "MEDIDO" && s.medicao && (
+            {s.status === "MEDIDO" && (
               <>
                 <h2>Serviço cobrado</h2>
-                <p>Cobrado na medição de {linkMedicao}.</p>
+                {linkMedicao && <p>Cobrado na medição de {linkMedicao}.</p>}
               </>
             )}
 

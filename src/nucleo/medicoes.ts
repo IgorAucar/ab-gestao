@@ -10,7 +10,7 @@ import { centavosOuNulo, centavosParaDecimalTexto } from "@/lib/dinheiro";
 import { ErroNaoEncontrado, ErroRegra } from "@/lib/erros";
 import { prisma } from "@/lib/prisma";
 import { financeiroDoContrato } from "./contratos";
-import { registrarHistorico } from "./servicos";
+import { ACOES_MEDICAO, registrarHistorico } from "./servicos";
 
 type Tx = Prisma.TransactionClient;
 
@@ -52,7 +52,7 @@ export async function excluirMedicaoAberta(ator: Ator, medicaoId: string) {
     const servicos = await tx.servico.findMany({ where: { medicaoId }, select: { id: true } });
     await tx.servico.updateMany({ where: { medicaoId }, data: { medicaoId: null } });
     for (const s of servicos) {
-      await registrarHistorico(tx, s.id, ator.id, "Retirado da medição (medição excluída)", medicao.referencia);
+      await registrarHistorico(tx, s.id, ator.id, ACOES_MEDICAO.excluir, medicao.referencia);
     }
     await tx.medicao.delete({ where: { id: medicaoId } });
   });
@@ -77,7 +77,7 @@ export async function incluirNaMedicao(ator: Ator, medicaoId: string, servicoId:
     if (servico.valorFinal == null) throw new ErroRegra("Defina o valor final do serviço antes de incluí-lo.");
 
     await tx.servico.update({ where: { id: servicoId }, data: { medicaoId } });
-    await registrarHistorico(tx, servicoId, ator.id, "Incluído na medição", medicao.referencia);
+    await registrarHistorico(tx, servicoId, ator.id, ACOES_MEDICAO.incluir, medicao.referencia);
   });
 }
 
@@ -89,7 +89,7 @@ export async function retirarDaMedicao(ator: Ator, medicaoId: string, servicoId:
     const servico = await tx.servico.findUnique({ where: { id: servicoId } });
     if (!servico || servico.medicaoId !== medicaoId) throw new ErroRegra("Este serviço não está nesta medição.");
     await tx.servico.update({ where: { id: servicoId }, data: { medicaoId: null } });
-    await registrarHistorico(tx, servicoId, ator.id, "Retirado da medição", medicao.referencia);
+    await registrarHistorico(tx, servicoId, ator.id, ACOES_MEDICAO.retirar, medicao.referencia);
   });
 }
 
@@ -219,7 +219,7 @@ export async function fecharMedicao(ator: Ator, medicaoId: string): Promise<numb
     });
     await tx.servico.updateMany({ where: { medicaoId }, data: { status: "MEDIDO" } });
     for (const s of servicos) {
-      await registrarHistorico(tx, s.id, ator.id, "Cobrado na medição fechada", medicao.referencia);
+      await registrarHistorico(tx, s.id, ator.id, ACOES_MEDICAO.fechar, medicao.referencia);
     }
     return total;
   });

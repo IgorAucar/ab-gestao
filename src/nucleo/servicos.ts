@@ -34,6 +34,14 @@ export const NOMES_TIPO_CUSTO: Record<TipoCusto, string> = {
 
 // ---------- apoio ----------
 
+// Estes textos identificam também os eventos já gravados nos históricos antigos.
+export const ACOES_MEDICAO = {
+  incluir: "Incluído na medição",
+  retirar: "Retirado da medição",
+  excluir: "Retirado da medição (medição excluída)",
+  fechar: "Cobrado na medição fechada",
+} as const;
+
 export async function registrarHistorico(
   tx: Tx,
   servicoId: string,
@@ -215,6 +223,7 @@ export async function registrarAutorizacao(
     return tx.servico.update({
       where: { id },
       data: { status: "AUTORIZADO", autorizacaoData: data, autorizacaoReferencia: referencia },
+      select: { id: true, status: true },
     });
   });
 }
@@ -453,10 +462,11 @@ export async function listarServicos(
 ): Promise<ServicoResumoDTO[]> {
   exigir(ator, "servicos.ver");
   const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
+  const verMedicao = pode(ator.papel, "medicoes.gerenciar");
   const servicos = await prisma.servico.findMany({
     where: { contratoId, ...(filtro.status ? { status: { in: filtro.status } } : {}) },
     include: {
-      medicao: { select: { id: true, referencia: true, status: true } },
+      medicao: verMedicao ? { select: { id: true, referencia: true, status: true } } : false,
       _count: { select: { itens: { where: { ativo: true, aprovado: false } } } },
     },
     orderBy: { numero: "desc" },
@@ -470,7 +480,7 @@ export async function listarServicos(
     valorOrcado: centavosOuNulo(s.valorOrcado),
     valorFinal: verFinanceiro ? centavosOuNulo(s.valorFinal) : null,
     custosPendentes: s._count.itens,
-    medicao: s.medicao,
+    medicao: verMedicao ? s.medicao : null,
     criadoEm: s.criadoEm,
   }));
 }
@@ -478,15 +488,20 @@ export async function listarServicos(
 export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> {
   exigir(ator, "servicos.ver");
   const verFinanceiro = pode(ator.papel, "financeiro.verPrecoFinal");
+  const verMedicao = pode(ator.papel, "medicoes.gerenciar");
   const s = await prisma.servico.findUnique({
     where: { id },
     include: {
       contrato: { select: { id: true, nome: true } },
-      medicao: { select: { id: true, referencia: true, status: true } },
+      medicao: verMedicao ? { select: { id: true, referencia: true, status: true } } : false,
       criadoPor: { select: { nome: true } },
       itens: { orderBy: { criadoEm: "asc" } },
       anexos: { orderBy: { criadoEm: "desc" }, include: { enviadoPor: { select: { nome: true } } } },
-      historico: { orderBy: { criadoEm: "desc" }, include: { usuario: { select: { nome: true } } } },
+      historico: {
+        where: verMedicao ? {} : { acao: { notIn: Object.values(ACOES_MEDICAO) } },
+        orderBy: { criadoEm: "desc" },
+        include: { usuario: { select: { nome: true } } },
+      },
       despesas: verFinanceiro ? { orderBy: { vencimento: "asc" } } : false,
     },
   });
@@ -526,7 +541,7 @@ export async function obterServico(ator: Ator, id: string): Promise<ServicoDTO> 
     valorOrcado: centavosOuNulo(s.valorOrcado),
     valorFinal: verFinanceiro ? valorFinal : null,
     custosPendentes: resumo.qtdPendentes,
-    medicao: s.medicao,
+    medicao: verMedicao ? s.medicao : null,
     criadoEm: s.criadoEm,
     contrato: s.contrato,
     autorizacaoData: s.autorizacaoData,
