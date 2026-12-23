@@ -60,7 +60,7 @@ export function AnexosServico({ servico: s, ator }: { servico: ServicoDTO; ator:
       {podeAnexar && (
         <details className="abrir abrir-painel esp-acima-4">
           <summary>Enviar fotos ou documentos</summary>
-          <Formulario acao={enviarAnexos} botao="Enviar arquivos" limparAoSalvar enviando="Enviando…">
+          <Formulario acao={enviarAnexos} botao="Enviar arquivos" enviando="Enviando…">
             {sid}
             <label>
               Tipo

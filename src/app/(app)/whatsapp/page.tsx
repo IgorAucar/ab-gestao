@@ -117,7 +117,7 @@ export default async function WhatsApp() {
                       <Etiqueta cor={COR_STATUS[a.status]}>{NOME_STATUS[a.status]}</Etiqueta>
                       <div className="suave pequeno">
                         {formatarDataHora(a.quando)}
-                        {a.status === "ERRO" && ` · tentativa ${a.tentativas}: ${a.erro}`}
+                        {a.status === "ERRO" && ` · ${a.tentativas ? `tentativa ${a.tentativas}: ` : ""}${a.erro}`}
                         {a.status === "CONFERIR" && " · Confira no WhatsApp se a mensagem chegou. Não haverá reenvio automático."}
                       </div>
                     </td>

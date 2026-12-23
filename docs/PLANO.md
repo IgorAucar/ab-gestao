@@ -79,8 +79,9 @@ CLT) e se o Carnaval deve contar como dia sem pagamento.
 
 - Aviso no WhatsApp 7 dias antes e 1 dia antes de cada conta em aberto, para
   os administradores que cadastraram o WhatsApp e marcaram "receber avisos"
-  (hoje: Neto). Conta paga para de avisar. Nunca repete um aviso; envio com
-  erro é tentado de novo até 3 vezes.
+  (hoje: Neto). Conta paga para de avisar. Nunca repete um aviso; envio
+  recusado é tentado de novo até 3 vezes. Sem conexão, tenta até a internet voltar.
+  Envio em dúvida não é repetido e vira um alerta no Início do ADMIN.
 - API oficial do WhatsApp (Cloud API da Meta), com mensagem de modelo
   aprovado. Sem as credenciais, **modo de teste**: os avisos aparecem na tela
   WhatsApp como "simulados", sem envio.

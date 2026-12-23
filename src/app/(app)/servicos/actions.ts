@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { arquivos, dinheiro, executar, texto, type EstadoForm } from "@/lib/acoes";
+import { arquivos, dinheiro, executar, separarArquivos, texto, type EstadoForm } from "@/lib/acoes";
 import { mensagemDeErro } from "@/lib/erros";
 import { exigirUsuario } from "@/lib/sessao-next";
 import { anexar, removerAnexo } from "@/nucleo/anexos";
@@ -40,27 +40,32 @@ function lerCusto(form: FormData): DadosCusto {
 export async function novoServico(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const ator = await exigirUsuario();
   let id: string;
-  let fotosFalharam = 0;
+  const semEnviar: string[] = [];
   try {
-    const fotos = await arquivos(form, "fotos");
+    // Na obra, uma foto ruim não pode impedir o registro: as boas entram.
+    const { aceitos, recusados } = await separarArquivos(form, "fotos");
+    semEnviar.push(...recusados);
     const servico = await criarServico(ator, texto(form, "contratoId"), {
       titulo: texto(form, "titulo"),
       local: texto(form, "local"),
       descricao: texto(form, "descricao"),
     });
     id = servico.id;
-    for (const foto of fotos) {
+    for (const foto of aceitos) {
       try {
         await anexar(ator, id, "FOTO", foto);
-      } catch {
-        fotosFalharam += 1;
+      } catch (erro) {
+        console.error(erro);
+        semEnviar.push(foto.nome);
       }
     }
   } catch (erro) {
     return { erro: mensagemDeErro(erro) };
   }
   revalidatePath("/");
-  redirect(`/servicos/${id}?novo=1${fotosFalharam ? `&fotosFalharam=${fotosFalharam}` : ""}`);
+  const aviso = new URLSearchParams({ novo: "1" });
+  for (const nome of semEnviar) aviso.append("semEnviar", nome.slice(0, 80));
+  redirect(`/servicos/${id}?${aviso}`);
 }
 
 export async function salvarDados(_: EstadoForm, form: FormData): Promise<EstadoForm> {

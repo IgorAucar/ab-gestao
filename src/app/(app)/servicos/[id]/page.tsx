@@ -96,11 +96,12 @@ export default async function FichaServico({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ novo?: string; fotosFalharam?: string }>;
+  searchParams: Promise<{ novo?: string; semEnviar?: string | string[] }>;
 }) {
   const [{ id }, aviso] = await Promise.all([params, searchParams]);
   const ator = await exigirPagina("servicos.ver");
   const s = await ouNaoEncontrado(obterServico(ator, id));
+  const semEnviar = [aviso.semEnviar ?? []].flat();
   const ehAdmin = s.verFinanceiro;
   // Serviço autorizado e fora da medição: o ADMIN já inclui daqui.
   const podeIncluir = ehAdmin && s.status === "AUTORIZADO" && !s.medicao;
@@ -126,18 +127,19 @@ export default async function FichaServico({
 
   return (
     <>
-      {(aviso.novo || aviso.fotosFalharam) && (
+      {(aviso.novo || semEnviar.length > 0) && (
         <div className="avisos-topo">
           {aviso.novo && (
             <p className="aviso aviso-ok" role="status">
               <span>Serviço registrado. Agora lance em Custos as cotações e a mão de obra.</span>
             </p>
           )}
-          {aviso.fotosFalharam && (
+          {semEnviar.length > 0 && (
             <p className="aviso aviso-erro" role="alert">
               <span>
-                {aviso.fotosFalharam === "1" ? "1 foto não foi enviada" : `${aviso.fotosFalharam} fotos não foram enviadas`}:
-                formato não aceito ou mais de 15 MB. Envie de novo em Fotos e documentos.
+                {semEnviar.length === 1 ? "1 foto não foi enviada" : `${semEnviar.length} fotos não foram enviadas`}:{" "}
+                <strong>{semEnviar.join(", ")}</strong>. O arquivo pode estar com defeito ou em formato não aceito. Tire
+                ou escolha outra foto em Fotos e documentos.
               </span>
             </p>
           )}
@@ -382,7 +384,7 @@ export default async function FichaServico({
             {podeCustos && (
               <details className="abrir abrir-painel" open={s.custos.length === 0}>
                 <summary>Lançar custo</summary>
-                <Formulario acao={novoCusto} botao="Lançar custo" limparAoSalvar>
+                <Formulario acao={novoCusto} botao="Lançar custo">
                   {sid}
                   <CamposCusto />
                   <CampoArquivos nome="cotacao" rotulo="Cotação ou proposta da loja (opcional)" accept={FORMATOS_SERVICO} />

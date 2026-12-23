@@ -1,6 +1,7 @@
 // Rotina dos avisos no WhatsApp: roda várias vezes por dia e nunca repete
 // um aviso (um por conta, pessoa, tipo e vencimento). Conta paga sai da lista sozinha.
-// Envio com erro é tentado de novo nas próximas rodadas, até 3 vezes.
+// Envio recusado é tentado de novo nas próximas rodadas, até 3 vezes. Sem conexão
+// a mensagem nem saiu: continua tentando, sem gastar tentativa.
 import { Prisma, type StatusAviso, type TipoAviso } from "@prisma/client";
 import { somarDias } from "@/dominio/calendario";
 import { dataDoBanco } from "@/dominio/periodo";
@@ -56,7 +57,8 @@ async function registrarResultado(reserva: { id: string; tentativas: number }, r
   // Uma resposta atrasada não pode sobrescrever o resultado da tentativa seguinte.
   const salvo = await prisma.avisoWhatsapp.updateMany({
     where: { ...reserva, status: "ENVIANDO" },
-    data: { status, mensagemId: r.ok ? r.mensagemId : null, erro: r.ok ? null : r.erro },
+    data: { status, mensagemId: r.ok ? r.mensagemId : null, erro: r.ok ? null : r.erro,
+      ...(!r.ok && r.naoSaiu && { tentativas: { decrement: 1 } }) },
   });
   return salvo.count ? status : null;
 }
@@ -187,6 +189,22 @@ export async function listarAvisos(ator: Ator, limite = 50) {
     vencimento: dataDoBanco(a.vencimento)!,
     quando: a.alteradoEm,
   }));
+}
+
+/**
+ * Avisos que o sistema não vai mandar de novo e talvez não tenham chegado.
+ * Saem da conta quando ela é paga ou vence (aí aparece como atrasada).
+ */
+export async function contarAvisosParaConferir(ator: Ator, hoje = hojeManaus()): Promise<number> {
+  exigir(ator, "usuarios.gerenciar");
+  return prisma.avisoWhatsapp.count({
+    where: {
+      simulacao: false,
+      vencimento: { gte: new Date(`${hoje}T00:00:00Z`) },
+      despesa: { pagoEm: null, contrato: { ativo: true } },
+      OR: [{ status: "CONFERIR" }, { status: "ERRO", tentativas: { gte: MAX_TENTATIVAS } }],
+    },
+  });
 }
 
 /** Mensagem de teste para conferir a configuração (não fica no histórico). */

@@ -11,7 +11,10 @@ export async function testarEnvio(_: EstadoForm, form: FormData): Promise<Estado
   const ator = await exigirUsuario();
   return executar(async () => {
     const { resultado } = await enviarTesteWhatsapp(ator, texto(form, "telefone"));
-    if (!resultado.ok) throw new ErroRegra(`O WhatsApp recusou: ${resultado.erro}`);
+    if (!resultado.ok) {
+      const recusou = !resultado.naoSaiu && !resultado.semConfirmacao;
+      throw new ErroRegra(recusou ? `O WhatsApp recusou: ${resultado.erro}` : resultado.erro);
+    }
     return resultado.simulado
       ? "Simulado: o WhatsApp ainda não está configurado, então nada foi enviado. A mensagem ficaria como na prévia abaixo."
       : "Mensagem de teste enviada. Confira no celular.";

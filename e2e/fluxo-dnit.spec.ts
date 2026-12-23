@@ -366,4 +366,27 @@ test("caminho do serviço no DNIT até o fechamento da medição", async ({ page
     await page.goto("/");
     await conferirCelular(page, "inicio-milhoes");
   });
+
+  await test.step("Erro no registro mantém o que foi digitado; foto ruim não impede o serviço", async () => {
+    await page.goto(urlContrato + "/servicos/novo");
+    const titulo = page.getByLabel("O que é o serviço");
+    const local = page.getByLabel("Local", { exact: true });
+    await titulo.fill("Troca de porta");
+    await local.fill("   "); // passa pelo navegador, mas o servidor recusa
+    await page.getByLabel("Fotos do local (opcional)").setInputFiles([
+      { name: "boa.png", mimeType: "image/png", buffer: FOTO },
+      { name: "ruim.jpg", mimeType: "image/jpeg", buffer: FOTO },
+    ]);
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.locator("main .aviso-erro")).toBeVisible();
+    await expect(titulo).toHaveValue("Troca de porta");
+    await expect(page.getByText("2 arquivos escolhidos")).toBeVisible();
+
+    await local.fill("Bloco B");
+    await page.getByRole("button", { name: "Registrar serviço" }).click();
+    await expect(page.getByText("Serviço registrado.")).toBeVisible();
+    await expect(page.locator(".avisos-topo .aviso-erro")).toContainText("ruim.jpg");
+    await expect(page.locator(".lista-anexos a.nome-anexo")).toHaveText(["boa.png"]);
+    await conferirCelular(page, "servico-foto-recusada");
+  });
 });

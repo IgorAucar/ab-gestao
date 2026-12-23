@@ -84,8 +84,12 @@ A rotina nunca manda o mesmo aviso duas vezes, então rodar várias vezes por di
 O modo de teste guarda simulações separadas dos avisos reais. Antes de cada
 envio o sistema confere novamente o vencimento, o pagamento e o destinatário.
 Se a reserva parar antes do envio, ela volta à fila depois de cinco minutos.
-Recusas confirmadas permitem até três tentativas.
+Recusas confirmadas permitem até três tentativas. Se o servidor não conseguir se
+conectar ao WhatsApp, a mensagem não saiu: o sistema tenta de novo a cada rodada,
+sem limite, enquanto o aviso ainda estiver no prazo.
 
 Quando aparecer **Conferir envio**, veja no WhatsApp se a mensagem chegou.
 Se não chegou, avise o destinatário manualmente. O sistema não repete um
 envio duvidoso. A falta de resposta pode ocorrer depois da entrega.
+Enquanto a conta não for paga nem vencer, o Início do administrador mostra
+quantos avisos precisam dessa conferência.

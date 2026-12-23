@@ -38,21 +38,57 @@ export function inteiro(form: FormData, campo: string, oQue: string): number {
   return n;
 }
 
-/** Arquivos enviados num campo (ignora campos vazios). */
-export async function arquivos(form: FormData, campo: string) {
-  let total = 0;
-  for (const item of form.values()) {
-    if (typeof item === "string" || !item.size) continue;
-    total += item.size;
-    if (total > TOTAL_POR_ENVIO) throw new ErroRegra("Cada envio aceita até 45 MB no total.");
-    validarArquivo(item.type, item.size);
+type ArquivoRecebido = { nome: string; mime: string; conteudo: Buffer };
+
+function enviados(itens: Iterable<FormDataEntryValue>): File[] {
+  return [...itens].filter((f): f is File => f instanceof File && f.size > 0);
+}
+
+// Soma antes de ler qualquer arquivo: o conteúdo todo vai para a memória.
+function conferirTotal(form: FormData) {
+  const total = enviados(form.values()).reduce((s, f) => s + f.size, 0);
+  if (total > TOTAL_POR_ENVIO) throw new ErroRegra("Cada envio aceita até 45 MB no total.");
+}
+
+/** Faz a conferência dizendo de qual arquivo é o problema. */
+async function comNome<T>(f: File, conferir: () => T | Promise<T>): Promise<T> {
+  try {
+    return await conferir();
+  } catch (erro) {
+    throw erro instanceof ErroRegra ? new ErroRegra(`"${f.name}": ${erro.message}`) : erro;
   }
-  const lista = form.getAll(campo).filter((f): f is File => f instanceof File && f.size > 0);
-  const recebidos = [];
-  for (const f of lista) {
+}
+
+function ler(f: File): Promise<ArquivoRecebido> {
+  return comNome(f, async () => {
+    validarArquivo(f.type, f.size);
     const conteudo = Buffer.from(await f.arrayBuffer());
     await validarConteudo(conteudo, f.type);
-    recebidos.push({ nome: f.name, mime: f.type, conteudo });
-  }
+    return { nome: f.name, mime: f.type, conteudo };
+  });
+}
+
+/** Arquivos enviados num campo (ignora campos vazios). Um arquivo ruim recusa todos. */
+export async function arquivos(form: FormData, campo: string): Promise<ArquivoRecebido[]> {
+  conferirTotal(form);
+  for (const f of enviados(form.values())) await comNome(f, () => validarArquivo(f.type, f.size));
+  const recebidos: ArquivoRecebido[] = [];
+  for (const f of enviados(form.getAll(campo))) recebidos.push(await ler(f));
   return recebidos;
+}
+
+/** Como `arquivos`, mas um arquivo ruim não impede os outros: volta o nome dos recusados. */
+export async function separarArquivos(form: FormData, campo: string) {
+  conferirTotal(form);
+  const aceitos: ArquivoRecebido[] = [];
+  const recusados: string[] = [];
+  for (const f of enviados(form.getAll(campo))) {
+    try {
+      aceitos.push(await ler(f));
+    } catch (erro) {
+      if (!(erro instanceof ErroRegra)) throw erro;
+      recusados.push(f.name);
+    }
+  }
+  return { aceitos, recusados };
 }

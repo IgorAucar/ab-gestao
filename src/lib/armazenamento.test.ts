@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { arquivos } from "./acoes";
+import { arquivos, separarArquivos } from "./acoes";
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { apagarArquivo, lerArquivo, salvarArquivo, TAMANHO_MAXIMO, validarArquivo } from "./armazenamento";
@@ -39,6 +39,21 @@ describe("armazenamento de anexos", () => {
     const form = new FormData();
     form.append("boleto", new File(["texto"], "boleto.pdf", { type: "application/pdf" }));
     await expect(arquivos(form, "boleto")).rejects.toThrow(/conteúdo/i);
+  });
+
+  it("separa as fotos boas das recusadas e diz o nome da que falhou", async () => {
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const form = new FormData();
+    form.append("fotos", new File([png], "boa.png", { type: "image/png" }));
+    form.append("fotos", new File([png], "ruim.jpg", { type: "image/jpeg" }));
+    form.append("fotos", new File(["x"], "video.mp4", { type: "video/mp4" }));
+    const r = await separarArquivos(form, "fotos");
+    expect(r.aceitos.map((a) => a.nome)).toEqual(["boa.png"]);
+    expect(r.recusados).toEqual(["ruim.jpg", "video.mp4"]);
+    await expect(arquivos(form, "fotos")).rejects.toThrow(/video\.mp4/);
+    form.delete("fotos");
+    form.append("fotos", new File([png], "ruim.jpg", { type: "image/jpeg" }));
+    await expect(arquivos(form, "fotos")).rejects.toThrow(/ruim\.jpg.*conteúdo/i);
   });
 
   it("salva, lê e apaga um arquivo", async () => {
