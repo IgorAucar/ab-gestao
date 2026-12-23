@@ -4,7 +4,7 @@ import path from "node:path";
 import { arquivos, separarArquivos } from "./acoes";
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { apagarArquivo, lerArquivo, salvarArquivo, TAMANHO_MAXIMO, validarArquivo } from "./armazenamento";
+import { apagarArquivo, lerArquivo, salvarArquivo, TAMANHO_MAXIMO, validarArquivo, validarConteudo } from "./armazenamento";
 
 let pasta: string;
 
@@ -39,6 +39,28 @@ describe("armazenamento de anexos", () => {
     const form = new FormData();
     form.append("boleto", new File(["texto"], "boleto.pdf", { type: "application/pdf" }));
     await expect(arquivos(form, "boleto")).rejects.toThrow(/conteúdo/i);
+  });
+
+  it("aceita PDF com sobras no começo ou no fim, mas não PDF cortado", async () => {
+    const pdf = Buffer.from(await (await PDFDocument.create()).save());
+    const mime = "application/pdf";
+    await expect(validarConteudo(Buffer.concat([Buffer.from("\r\n"), pdf]), mime)).resolves.toBeUndefined();
+    await expect(validarConteudo(Buffer.concat([pdf, Buffer.alloc(3000)]), mime)).resolves.toBeUndefined();
+    await expect(validarConteudo(pdf.subarray(0, pdf.length - 40), mime)).rejects.toThrow(/conteúdo/i);
+    // PDF feito para a internet tem um "startxref 0" logo no início: sozinho não prova que chegou inteiro.
+    await expect(validarConteudo(Buffer.from("%PDF-1.7\nstartxref\n0\n%%EOF\nresto cortado"), mime)).rejects.toThrow(/conteúdo/i);
+  });
+
+  it("aceita planilha .xls exportada por site, só como Excel e só inteira", async () => {
+    const xls = "application/vnd.ms-excel";
+    const html = "\uFEFF\r\n<html><body><table><tr><td>10,00</td></tr></table></body></html>";
+    const xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet/></Workbook>';
+    await expect(validarConteudo(Buffer.from(html), xls)).resolves.toBeUndefined();
+    await expect(validarConteudo(Buffer.from(xml), xls)).resolves.toBeUndefined();
+    for (const [conteudo, mime] of [
+      [html, "application/pdf"], [html, "image/png"], [html, "application/msword"],
+      [html.slice(0, 40), xls], ["<html><body>Sessão expirada</body></html>", xls], ["texto comum", xls],
+    ]) await expect(validarConteudo(Buffer.from(conteudo), mime), conteudo + mime).rejects.toThrow(/conteúdo/i);
   });
 
   it("separa as fotos boas das recusadas e diz o nome da que falhou", async () => {

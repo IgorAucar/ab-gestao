@@ -56,13 +56,24 @@ function documentoAntigo(dados: Buffer, mime: string) {
   return false;
 }
 
+// Boletos vêm com linhas em branco antes do cabeçalho ou bytes sobrando no fim, e
+// os leitores aceitam. O índice final ("startxref" com posição) prova que chegou
+// inteiro; o do começo, em PDF feito para a internet, é sempre 0 e não conta.
+function pdfCompleto(dados: Buffer) {
+  return dados.subarray(0, 1024).includes("%PDF-") && /startxref\s+[1-9]\d*\s+%%EOF/.test(dados.toString("latin1"));
+}
+
+// Sites e bancos exportam ".xls" que por dentro é uma tabela HTML ou XML, e o
+// Excel abre. O sistema só entrega Excel como download, nunca aberto na tela.
+function planilhaDeSite(dados: Buffer) {
+  const texto = dados.toString("utf8").replace(/^\uFEFF/, "").trimStart();
+  return /^<(\?xml|!doctype|html|head|meta|style|table)[\s>]/i.test(texto) &&
+    ((/<table[\s>]/i.test(texto) && /<\/table>/i.test(texto)) || (/<(\w+:)?Workbook[\s>]/.test(texto) && /<\/(\w+:)?Workbook>/.test(texto)));
+}
+
 // O identificador do formato por si só também reconhece arquivos truncados.
 function estruturaCompleta(dados: Buffer, ext: string) {
   switch (ext) {
-    case "pdf": {
-      const fim = dados.subarray(-2048).toString("latin1");
-      return dados.subarray(0, 1024).includes("%PDF-") && /startxref\s+\d+\s+%%EOF/.test(fim);
-    }
     case "jpg":
       return dados.includes(Buffer.from([0xff, 0xda])) && dados.includes(Buffer.from([0xff, 0xd9]));
     case "png":
@@ -81,14 +92,18 @@ function estruturaCompleta(dados: Buffer, ext: string) {
 
 const verificados = new WeakMap<Buffer, string>();
 
-export async function validarConteudo(conteudo: Buffer, mime: string) {
-  validarArquivo(mime, conteudo.length);
+async function formatoConfere(conteudo: Buffer, mime: string) {
+  if (mime === "application/pdf") return pdfCompleto(conteudo);
   const tipo = await fileTypeFromBuffer(conteudo).catch(() => undefined);
   const heif = (m: string) => m === "image/heic" || m === "image/heif";
-  const compativel = tipo?.ext === "cfb"
-    ? documentoAntigo(conteudo, mime)
-    : tipo && (tipo.mime === mime || (heif(mime) && heif(tipo.mime))) && estruturaCompleta(conteudo, tipo.ext);
-  if (!compativel) {
+  if (tipo?.ext === "cfb") return documentoAntigo(conteudo, mime);
+  if (mime === "application/vnd.ms-excel") return planilhaDeSite(conteudo);
+  return !!tipo && (tipo.mime === mime || (heif(mime) && heif(tipo.mime))) && estruturaCompleta(conteudo, tipo.ext);
+}
+
+export async function validarConteudo(conteudo: Buffer, mime: string) {
+  validarArquivo(mime, conteudo.length);
+  if (!(await formatoConfere(conteudo, mime))) {
     throw new ErroRegra("O conteúdo do arquivo não corresponde ao formato informado.");
   }
   const host = process.env.CLAMAV_HOST;
